@@ -2810,4 +2810,75 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => 'กำลังตรวจสอบคำศัพท์ของคุณ…';
+
+  @override
+  String get rolePlayTitle => 'สวมบทบาท';
+
+  @override
+  String get rolePlayChooseRole => 'เลือกบทบาทของคุณ';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      'ผลัดกันอ่านประโยคยาว ๆ โดย Bantera จะเล่นเสียงประโยคของอีกฝ่ายในบทสนทนา';
+
+  @override
+  String get rolePlayFirstRole => 'พูดก่อน';
+
+  @override
+  String get rolePlaySecondRole => 'พูดเป็นคนที่สอง';
+
+  @override
+  String get rolePlayStart => 'เริ่มสวมบทบาท';
+
+  @override
+  String get rolePlayYourTurn => 'ตาคุณพูด';
+
+  @override
+  String get rolePlayPartnerTurn => 'ตา Bantera พูด';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'ประโยคที่ $cue จาก $total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return 'ตรงกัน $percent%';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'พูดให้ตรงกับประโยคอย่างน้อย $percent% เพื่อไปต่อ';
+  }
+
+  @override
+  String get rolePlayListening => 'กำลังฟัง…';
+
+  @override
+  String get rolePlayGettingReady => 'กำลังเตรียม…';
+
+  @override
+  String get rolePlayTryAgain => 'ลองอีกครั้ง';
+
+  @override
+  String get rolePlayRetryLine => 'ลองพูดประโยคนี้อีกครั้ง';
+
+  @override
+  String get rolePlayComplete => 'จบบทสนทนา';
+
+  @override
+  String get rolePlayPlaybackError => 'เล่นเสียงประโยคนี้ไม่ได้';
+
+  @override
+  String get rolePlayRecognitionError =>
+      'ไม่สามารถรู้จำเสียงพูดได้ ตรวจสอบสิทธิ์การเข้าถึงไมโครโฟนแล้วลองอีกครั้ง';
+
+  @override
+  String get rolePlayReplay => 'ฝึกอีกครั้ง';
+
+  @override
+  String get rolePlayFinish => 'เสร็จสิ้น';
+
+  @override
+  String get rolePlayHeard => 'ข้อความที่รู้จำได้';
 }

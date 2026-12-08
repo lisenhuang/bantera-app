@@ -2718,4 +2718,75 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => '단어장을 확인하는 중…';
+
+  @override
+  String get rolePlayTitle => '역할극';
+
+  @override
+  String get rolePlayChooseRole => '역할 선택';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      '긴 대사를 번갈아 읽어 보세요. Bantera가 상대 역할의 대사를 재생합니다.';
+
+  @override
+  String get rolePlayFirstRole => '먼저 말하기';
+
+  @override
+  String get rolePlaySecondRole => '두 번째로 말하기';
+
+  @override
+  String get rolePlayStart => '역할극 시작';
+
+  @override
+  String get rolePlayYourTurn => '내 차례';
+
+  @override
+  String get rolePlayPartnerTurn => 'Bantera 차례';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return '대사 $cue/$total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '$percent% 일치';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return '대사와 $percent% 이상 일치하면 다음으로 넘어갑니다.';
+  }
+
+  @override
+  String get rolePlayListening => '듣는 중…';
+
+  @override
+  String get rolePlayGettingReady => '준비 중…';
+
+  @override
+  String get rolePlayTryAgain => '다시 시도';
+
+  @override
+  String get rolePlayRetryLine => '이 대사를 다시 말해 보세요.';
+
+  @override
+  String get rolePlayComplete => '대화 완료';
+
+  @override
+  String get rolePlayPlaybackError => '이 대사를 재생할 수 없습니다.';
+
+  @override
+  String get rolePlayRecognitionError =>
+      '음성을 인식할 수 없습니다. 마이크 접근 권한을 확인하고 다시 시도하세요.';
+
+  @override
+  String get rolePlayReplay => '다시 연습하기';
+
+  @override
+  String get rolePlayFinish => '완료';
+
+  @override
+  String get rolePlayHeard => '인식된 내용';
 }

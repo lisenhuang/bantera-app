@@ -2912,4 +2912,75 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => 'Consultazione del tuo vocabolario…';
+
+  @override
+  String get rolePlayTitle => 'Gioco di ruolo';
+
+  @override
+  String get rolePlayChooseRole => 'Scegli il tuo ruolo';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      'Leggi le battute lunghe a turno con Bantera, che riproduce le altre battute del dialogo.';
+
+  @override
+  String get rolePlayFirstRole => 'Parla per primo';
+
+  @override
+  String get rolePlaySecondRole => 'Parla per secondo';
+
+  @override
+  String get rolePlayStart => 'Inizia il gioco di ruolo';
+
+  @override
+  String get rolePlayYourTurn => 'Tocca a te';
+
+  @override
+  String get rolePlayPartnerTurn => 'Tocca a Bantera';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'Battuta $cue di $total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '$percent% di corrispondenza';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'Per continuare, quello che dici deve corrispondere ad almeno il $percent% della battuta.';
+  }
+
+  @override
+  String get rolePlayListening => 'In ascolto…';
+
+  @override
+  String get rolePlayGettingReady => 'Preparazione…';
+
+  @override
+  String get rolePlayTryAgain => 'Riprova';
+
+  @override
+  String get rolePlayRetryLine => 'Ripeti la battuta.';
+
+  @override
+  String get rolePlayComplete => 'Dialogo completato';
+
+  @override
+  String get rolePlayPlaybackError => 'Impossibile riprodurre questa battuta.';
+
+  @override
+  String get rolePlayRecognitionError =>
+      'Impossibile riconoscere la tua voce. Controlla l’accesso al microfono e riprova.';
+
+  @override
+  String get rolePlayReplay => 'Gioca di nuovo';
+
+  @override
+  String get rolePlayFinish => 'Fine';
+
+  @override
+  String get rolePlayHeard => 'Testo riconosciuto';
 }

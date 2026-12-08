@@ -1204,5 +1204,50 @@
   "aiClearConfirmRemoveSummary": "Permanently delete all messages, transcripts, recordings, attachments and the last summary in this chat? This cannot be undone.",
   "aiClearConfirmAudioOnly": "Delete all your recordings and AI audio in this chat? Messages, transcripts, images and the summary will stay. Deleted audio cannot be restored.",
   "aiWaitingForReply": "Waiting for AI…",
-  "aiCheckingVocabulary": "Checking your vocabulary…"
+  "aiCheckingVocabulary": "Checking your vocabulary…",
+  "rolePlayTitle": "Role-play",
+  "rolePlayChooseRole": "Choose your role",
+  "rolePlayChooseRoleDescription": "Take turns reading the long cues. Bantera plays the other lines from the dialogue.",
+  "rolePlayFirstRole": "Speak first",
+  "rolePlaySecondRole": "Speak second",
+  "rolePlayStart": "Start role-play",
+  "rolePlayYourTurn": "Your turn",
+  "rolePlayPartnerTurn": "Bantera’s turn",
+  "rolePlayProgress": "Line {cue} of {total}",
+  "@rolePlayProgress": {
+    "placeholders": {
+      "cue": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "rolePlayMatch": "{percent}% match",
+  "@rolePlayMatch": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "rolePlayMatchGoal": "Match at least {percent}% of the line to continue.",
+  "@rolePlayMatchGoal": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "rolePlayListening": "Listening…",
+  "rolePlayGettingReady": "Getting ready…",
+  "rolePlayTryAgain": "Try again",
+  "rolePlayRetryLine": "Try the line again.",
+  "rolePlayComplete": "Dialogue complete",
+  "rolePlayPlaybackError": "Couldn’t play this line.",
+  "rolePlayRecognitionError": "Couldn’t recognize speech. Check microphone access and try again.",
+  "rolePlayReplay": "Play again",
+  "rolePlayFinish": "Done",
+  "rolePlayHeard": "Recognized speech"
 }

@@ -282,7 +282,9 @@ class _UploadedVideoDetailScreenState extends State<UploadedVideoDetailScreen> {
           )
           .toList(),
       hasBackendShortCues: _video.transcriptShortCues.isNotEmpty,
-      transcriptionSource: l10n.uploadedDetailTranscriptionSourceYourUpload,
+      transcriptionSource: _video.isAiGenerated
+          ? 'AI Generated'
+          : l10n.uploadedDetailTranscriptionSourceYourUpload,
       isAudioOnly: _video.videoWidth == null && _video.videoHeight == null,
       createdAt: _video.createdAt,
       transcriptionVersion: _video.transcriptionVersion,

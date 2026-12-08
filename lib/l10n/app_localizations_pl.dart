@@ -2924,4 +2924,75 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => 'Sprawdzanie Twojego słownictwa…';
+
+  @override
+  String get rolePlayTitle => 'Odgrywanie ról';
+
+  @override
+  String get rolePlayChooseRole => 'Wybierz swoją rolę';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      'Czytajcie na zmianę długie kwestie. Bantera odtwarza pozostałe kwestie dialogu.';
+
+  @override
+  String get rolePlayFirstRole => 'Mów jako pierwszy';
+
+  @override
+  String get rolePlaySecondRole => 'Mów jako drugi';
+
+  @override
+  String get rolePlayStart => 'Zacznij odgrywanie ról';
+
+  @override
+  String get rolePlayYourTurn => 'Twoja kolej';
+
+  @override
+  String get rolePlayPartnerTurn => 'Kolej Bantery';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'Kwestia $cue z $total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '$percent% zgodności';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'Aby przejść dalej, Twoja wypowiedź musi być zgodna z kwestią w co najmniej $percent%.';
+  }
+
+  @override
+  String get rolePlayListening => 'Słucham…';
+
+  @override
+  String get rolePlayGettingReady => 'Przygotowywanie…';
+
+  @override
+  String get rolePlayTryAgain => 'Spróbuj ponownie';
+
+  @override
+  String get rolePlayRetryLine => 'Powiedz tę kwestię jeszcze raz.';
+
+  @override
+  String get rolePlayComplete => 'Dialog zakończony';
+
+  @override
+  String get rolePlayPlaybackError => 'Nie udało się odtworzyć tej kwestii.';
+
+  @override
+  String get rolePlayRecognitionError =>
+      'Nie udało się rozpoznać mowy. Sprawdź dostęp do mikrofonu i spróbuj ponownie.';
+
+  @override
+  String get rolePlayReplay => 'Zagraj ponownie';
+
+  @override
+  String get rolePlayFinish => 'Gotowe';
+
+  @override
+  String get rolePlayHeard => 'Rozpoznana wypowiedź';
 }

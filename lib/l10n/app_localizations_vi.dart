@@ -2832,4 +2832,75 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => 'Đang kiểm tra từ vựng của bạn…';
+
+  @override
+  String get rolePlayTitle => 'Nhập vai';
+
+  @override
+  String get rolePlayChooseRole => 'Chọn vai của bạn';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      'Thay phiên nhau đọc các câu thoại dài. Bantera phát những câu thoại của vai còn lại.';
+
+  @override
+  String get rolePlayFirstRole => 'Nói trước';
+
+  @override
+  String get rolePlaySecondRole => 'Nói thứ hai';
+
+  @override
+  String get rolePlayStart => 'Bắt đầu nhập vai';
+
+  @override
+  String get rolePlayYourTurn => 'Đến lượt bạn';
+
+  @override
+  String get rolePlayPartnerTurn => 'Đến lượt Bantera';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'Câu thoại $cue/$total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return 'Khớp $percent%';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'Nói khớp ít nhất $percent% với câu thoại để tiếp tục.';
+  }
+
+  @override
+  String get rolePlayListening => 'Đang nghe…';
+
+  @override
+  String get rolePlayGettingReady => 'Đang chuẩn bị…';
+
+  @override
+  String get rolePlayTryAgain => 'Thử lại';
+
+  @override
+  String get rolePlayRetryLine => 'Hãy nói lại câu thoại này.';
+
+  @override
+  String get rolePlayComplete => 'Đã hoàn thành hội thoại';
+
+  @override
+  String get rolePlayPlaybackError => 'Không thể phát câu thoại này.';
+
+  @override
+  String get rolePlayRecognitionError =>
+      'Không thể nhận dạng giọng nói. Hãy kiểm tra quyền truy cập micrô rồi thử lại.';
+
+  @override
+  String get rolePlayReplay => 'Luyện tập lại';
+
+  @override
+  String get rolePlayFinish => 'Xong';
+
+  @override
+  String get rolePlayHeard => 'Lời nói đã nhận dạng';
 }

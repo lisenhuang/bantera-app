@@ -2689,6 +2689,75 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => '正在查看你的词汇…';
+
+  @override
+  String get rolePlayTitle => '角色扮演';
+
+  @override
+  String get rolePlayChooseRole => '选择你的角色';
+
+  @override
+  String get rolePlayChooseRoleDescription => '轮流朗读长台词。Bantera 会播放对话中另一方的台词。';
+
+  @override
+  String get rolePlayFirstRole => '我先说';
+
+  @override
+  String get rolePlaySecondRole => '我后说';
+
+  @override
+  String get rolePlayStart => '开始角色扮演';
+
+  @override
+  String get rolePlayYourTurn => '轮到你了';
+
+  @override
+  String get rolePlayPartnerTurn => '轮到 Bantera 了';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return '第 $cue 句，共 $total 句';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '匹配度 $percent%';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return '与台词的匹配度达到 $percent% 即可继续。';
+  }
+
+  @override
+  String get rolePlayListening => '正在聆听…';
+
+  @override
+  String get rolePlayGettingReady => '正在准备…';
+
+  @override
+  String get rolePlayTryAgain => '重试';
+
+  @override
+  String get rolePlayRetryLine => '请再说一遍这句台词。';
+
+  @override
+  String get rolePlayComplete => '对话完成';
+
+  @override
+  String get rolePlayPlaybackError => '无法播放这句台词。';
+
+  @override
+  String get rolePlayRecognitionError => '无法识别语音。请检查麦克风权限后重试。';
+
+  @override
+  String get rolePlayReplay => '再练一次';
+
+  @override
+  String get rolePlayFinish => '完成';
+
+  @override
+  String get rolePlayHeard => '识别结果';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -5381,4 +5450,73 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get aiCheckingVocabulary => '正在查看你的詞彙…';
+
+  @override
+  String get rolePlayTitle => '角色扮演';
+
+  @override
+  String get rolePlayChooseRole => '選擇你的角色';
+
+  @override
+  String get rolePlayChooseRoleDescription => '輪流朗讀長台詞。Bantera 會播放對話中另一方的台詞。';
+
+  @override
+  String get rolePlayFirstRole => '我先說';
+
+  @override
+  String get rolePlaySecondRole => '我後說';
+
+  @override
+  String get rolePlayStart => '開始角色扮演';
+
+  @override
+  String get rolePlayYourTurn => '輪到你了';
+
+  @override
+  String get rolePlayPartnerTurn => '輪到 Bantera 了';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return '第 $cue 句，共 $total 句';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '符合度 $percent%';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return '與台詞的符合度達到 $percent% 即可繼續。';
+  }
+
+  @override
+  String get rolePlayListening => '正在聆聽…';
+
+  @override
+  String get rolePlayGettingReady => '正在準備…';
+
+  @override
+  String get rolePlayTryAgain => '重試';
+
+  @override
+  String get rolePlayRetryLine => '請再說一遍這句台詞。';
+
+  @override
+  String get rolePlayComplete => '對話完成';
+
+  @override
+  String get rolePlayPlaybackError => '無法播放這句台詞。';
+
+  @override
+  String get rolePlayRecognitionError => '無法辨識語音。請檢查麥克風權限後再試。';
+
+  @override
+  String get rolePlayReplay => '再練習一次';
+
+  @override
+  String get rolePlayFinish => '完成';
+
+  @override
+  String get rolePlayHeard => '辨識結果';
 }

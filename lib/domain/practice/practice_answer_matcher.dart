@@ -267,7 +267,24 @@ class PracticeAnswerMatcher {
       _protectedSignature(a, locale).join('|') ==
       _protectedSignature(b, locale).join('|');
 
-  static String normalise(String text, String locale) {
+  static List<String> normalisedUnits(
+    String text,
+    String locale, {
+    bool stripEnglishFillers = true,
+  }) {
+    final normalised = normalise(
+      text,
+      locale,
+      stripEnglishFillers: stripEnglishFillers,
+    );
+    return normalised.isEmpty ? const [] : _units(normalised, locale);
+  }
+
+  static String normalise(
+    String text,
+    String locale, {
+    bool stripEnglishFillers = true,
+  }) {
     text = String.fromCharCodes(
       text.runes.map((c) => c >= 0xff01 && c <= 0xff5e ? c - 0xfee0 : c),
     ).toLowerCase().replaceAll('’', "'").replaceAll('‘', "'");
@@ -283,13 +300,15 @@ class PracticeAnswerMatcher {
           entry.value,
         );
       }
-      text = text.replaceAll(
-        RegExp(
-          r'(?<![\p{L}\p{N}])(um|uh|erm|hmm)(?![\p{L}\p{N}])',
-          unicode: true,
-        ),
-        ' ',
-      );
+      if (stripEnglishFillers) {
+        text = text.replaceAll(
+          RegExp(
+            r'(?<![\p{L}\p{N}])(um|uh|erm|hmm)(?![\p{L}\p{N}])',
+            unicode: true,
+          ),
+          ' ',
+        );
+      }
     }
     text = normalizePracticeNumbers(text, locale);
     text = text

@@ -24,6 +24,7 @@ import UserNotifications
   var aiAudioBridge: BanteraAiAudioBridge?
   private var photoSaveBridge: BanteraPhotoSaveBridge?
   private var waveformBridge: BanteraWaveformBridge?
+  private var rolePlaySpeechBridge: BanteraRolePlaySpeechBridge?
 
   override func application(_ application: UIApplication,
                             supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
@@ -117,11 +118,18 @@ import UserNotifications
     }
     BanteraLocalAudioStorage.register(callEngine.binaryMessenger)
     waveformBridge = BanteraWaveformBridge(messenger: callEngine.binaryMessenger)
+    rolePlaySpeechBridge = BanteraRolePlaySpeechBridge(messenger: callEngine.binaryMessenger) { [weak self] in
+      guard let self else { return false }
+      return !self.callKit.hasCalls && self.aiAudioBridge?.ownsCallAudio != true
+    }
     practiceWidgetBridge = BanteraPracticeWidgetBridge(messenger: callEngine.binaryMessenger)
     aiAudioBridge = BanteraAiAudioBridge(messenger: callEngine.binaryMessenger)
     aiCallActivityBridge = BanteraAiCallActivityBridge(messenger: callEngine.binaryMessenger)
     photoSaveBridge = BanteraPhotoSaveBridge(binaryMessenger: callEngine.binaryMessenger)
-    callKit.onAiAudioPreparing = { [weak self] in self?.aiAudioBridge?.reserveCallKitAudio() }
+    callKit.onAiAudioPreparing = { [weak self] in
+      self?.aiAudioBridge?.reserveCallKitAudio()
+      self?.rolePlaySpeechBridge?.interrupt()
+    }
     callKit.onAiAudioActivated = { [weak self] in
       guard let audio = self?.aiAudioBridge else { throw NSError(domain: "BanteraAudio", code: 1) }
       try audio.prepareCallKitAudio()
@@ -171,6 +179,179 @@ import UserNotifications
       }
     }
     return payload
+  }
+}
+
+/// Uses the same system language resolution as recorded practice, with one live
+/// audio task per role-play turn. Only the current task may report or release it.
+private final class BanteraRolePlaySpeechBridge {
+  private let channel: FlutterMethodChannel
+  private let canUseAudio: () -> Bool
+  private var activeAttempt: Int?
+  private var engine: AVAudioEngine?
+  private var recognizer: SFSpeechRecognizer?
+  private var request: SFSpeechAudioBufferRecognitionRequest?
+  private var task: SFSpeechRecognitionTask?
+  private var hasTap = false
+  private var previousAudioSetting: (
+    AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions
+  )?
+  private var interruptionObserver: NSObjectProtocol?
+
+  init(messenger: FlutterBinaryMessenger, canUseAudio: @escaping () -> Bool) {
+    channel = FlutterMethodChannel(name: "bantera/role_play_recognition", binaryMessenger: messenger)
+    self.canUseAudio = canUseAudio
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self,
+            let args = call.arguments as? [String: Any],
+            let attempt = args["attempt"] as? Int else {
+        result(FlutterError(code: "unavailable", message: nil, details: nil))
+        return
+      }
+      switch call.method {
+      case "start":
+        self.start(attempt: attempt, locale: args["locale"] as? String ?? "", result: result)
+      case "finish":
+        if self.activeAttempt == attempt {
+          self.stopCapture()
+          self.task?.finish()
+        }
+        result(nil)
+      case "cancel":
+        if self.activeAttempt == attempt { self.release() }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    interruptionObserver = NotificationCenter.default.addObserver(
+      forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+    ) { [weak self] notification in
+      guard notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+              == AVAudioSession.InterruptionType.began.rawValue else { return }
+      self?.interrupt()
+    }
+  }
+
+  deinit {
+    if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
+  }
+
+  func interrupt() {
+    guard let attempt = activeAttempt else { return }
+    end(attempt: attempt, error: "unavailable", interrupted: true)
+  }
+
+  private func start(attempt: Int, locale: String, result: FlutterResult) {
+    release()
+    let audio = AVAudioSession.sharedInstance()
+    guard canUseAudio() else {
+      result(FlutterError(code: "unavailable", message: nil, details: nil))
+      return
+    }
+    guard audio.recordPermission == .granted, SFSpeechRecognizer.authorizationStatus() == .authorized else {
+      result(FlutterError(code: "permission", message: nil, details: nil))
+      return
+    }
+    guard let resolved = try? BanteraLegacySpeechRecognitionService.resolveRecognizer(localeIdentifier: locale) else {
+      result(FlutterError(code: "unsupported_locale", message: nil, details: nil))
+      return
+    }
+    guard resolved.recognizer.isAvailable else {
+      result(FlutterError(code: "unavailable", message: nil, details: nil))
+      return
+    }
+
+    do {
+      previousAudioSetting = (audio.category, audio.mode, audio.categoryOptions)
+      try audio.setCategory(.record, mode: .default, options: [.allowBluetooth])
+      try audio.setActive(true)
+
+      let engine = AVAudioEngine()
+      let input = engine.inputNode
+      let format = input.outputFormat(forBus: 0)
+      guard format.sampleRate > 0, format.channelCount > 0 else {
+        release()
+        result(FlutterError(code: "unavailable", message: nil, details: nil))
+        return
+      }
+      let request = SFSpeechAudioBufferRecognitionRequest()
+      request.shouldReportPartialResults = true
+      request.taskHint = .dictation
+      request.requiresOnDeviceRecognition = resolved.recognizer.supportsOnDeviceRecognition
+
+      self.engine = engine
+      recognizer = resolved.recognizer
+      self.request = request
+      activeAttempt = attempt
+      input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
+        request.append(buffer)
+      }
+      hasTap = true
+      task = resolved.recognizer.recognitionTask(with: request) { [weak self] transcription, error in
+        let text = transcription?.bestTranscription.formattedString
+        let isFinal = transcription?.isFinal == true
+        let errorCode = (error as NSError?)?.code
+        DispatchQueue.main.async {
+          guard let self, self.activeAttempt == attempt else { return }
+          if let text, !text.isEmpty {
+            self.channel.invokeMethod("result", arguments: [
+              "attempt": attempt, "transcript": text, "isFinal": isFinal,
+            ])
+          }
+          if isFinal {
+            self.end(attempt: attempt, error: nil)
+          } else if let errorCode {
+            switch errorCode {
+            case 1110:
+              self.end(attempt: attempt, error: nil)
+            case 1700:
+              self.end(attempt: attempt, error: "permission")
+            default:
+              self.end(attempt: attempt, error: "unavailable")
+            }
+          }
+        }
+      }
+      engine.prepare()
+      try engine.start()
+      result(nil)
+    } catch {
+      release()
+      result(FlutterError(code: "unavailable", message: nil, details: nil))
+    }
+  }
+
+  private func stopCapture() {
+    guard let engine else { return }
+    engine.stop()
+    if hasTap { engine.inputNode.removeTap(onBus: 0) }
+    hasTap = false
+    request?.endAudio()
+    self.engine = nil
+  }
+
+  private func release(interrupted: Bool = false) {
+    activeAttempt = nil
+    stopCapture()
+    task?.cancel()
+    task = nil
+    request = nil
+    recognizer = nil
+    let previous = previousAudioSetting
+    previousAudioSetting = nil
+    if let previous, canUseAudio(), !interrupted {
+      let audio = AVAudioSession.sharedInstance()
+      try? audio.setActive(false, options: .notifyOthersOnDeactivation)
+      try? audio.setCategory(previous.0, mode: previous.1, options: previous.2)
+    }
+  }
+
+  private func end(attempt: Int, error: String?, interrupted: Bool = false) {
+    release(interrupted: interrupted)
+    var event: [String: Any] = ["attempt": attempt]
+    if let error { event["error"] = error }
+    channel.invokeMethod("end", arguments: event)
   }
 }
 
@@ -1537,7 +1718,7 @@ private final class BanteraLegacySpeechRecognitionService {
 
   func ensureReady(localeIdentifier: String) async throws {
     try await ensureSpeechAuthorization()
-    let resolved = try resolveRecognizer(localeIdentifier: localeIdentifier)
+    let resolved = try Self.resolveRecognizer(localeIdentifier: localeIdentifier)
     guard resolved.recognizer.isAvailable else {
       throw BanteraVideoProcessingError.speechUnavailable
     }
@@ -1560,7 +1741,7 @@ private final class BanteraLegacySpeechRecognitionService {
     allowAutoCorrection: Bool
   ) async throws -> [String: Any] {
     try await ensureSpeechAuthorization()
-    let resolved = try resolveRecognizer(localeIdentifier: localeIdentifier)
+    let resolved = try Self.resolveRecognizer(localeIdentifier: localeIdentifier)
     guard resolved.recognizer.isAvailable else {
       throw BanteraVideoProcessingError.speechUnavailable
     }
@@ -1620,7 +1801,7 @@ private final class BanteraLegacySpeechRecognitionService {
     }
   }
 
-  private func resolveRecognizer(localeIdentifier: String) throws -> (
+  fileprivate static func resolveRecognizer(localeIdentifier: String) throws -> (
     locale: Locale,
     recognizer: SFSpeechRecognizer
   ) {

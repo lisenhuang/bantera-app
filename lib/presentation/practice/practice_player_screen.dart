@@ -26,6 +26,7 @@ import '../../core/word_activity_notifier.dart';
 import '../../domain/activity/listening_word_tracker.dart';
 import '../../domain/activity/lesson_completion_tracker.dart';
 import '../../domain/models/models.dart';
+import '../../domain/practice/practice_role_play.dart';
 import '../../infrastructure/local_practice_repository.dart';
 import '../../infrastructure/practice_audio_cache.dart';
 import '../../infrastructure/saved_cue_repository.dart';
@@ -33,12 +34,15 @@ import '../../infrastructure/play_all_pause_store.dart';
 import '../../infrastructure/practice_playback_speed_store.dart';
 import '../../infrastructure/practice_progress_store.dart';
 import '../../infrastructure/practice_sentence_mode_store.dart';
+import '../../infrastructure/role_play_recognizer.dart';
 import '../../infrastructure/translation_service.dart';
 import '../../infrastructure/video_processing_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'cue_recording_pipeline.dart';
+import 'practice_role_play_screen.dart';
 import 'practice_subtitle_panel.dart';
 import 'record_compare_sheet.dart';
+import 'role_play_cue_playback.dart';
 import 'session_compare_result_sheet.dart';
 import 'subtitle_word_tokens.dart';
 
@@ -89,6 +93,10 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
   StreamSubscription<Duration>? _audioPositionSub;
   StreamSubscription<void>? _audioCompletionSub;
   bool _audioPlayerReady = false;
+  bool _isOpeningRolePlay = false;
+  late final RolePlayDialogue? _rolePlayDialogue = RolePlayDialogue.fromMedia(
+    widget.mediaItem,
+  );
   List<Cue> _shortCues = const [];
 
   /// Timed units mapped onto subtitle tokens, preserving each returned word's boundary.
@@ -759,7 +767,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
   }
 
   Future<void> _promptPlayAll() async {
-    if (_isPlayingAll) {
+    if (_isOpeningRolePlay || _isPlayingAll) {
       return;
     }
     final l10n = _l10n;
@@ -1085,7 +1093,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
   }
 
   Future<void> _startPlayAll(PlayAllSettings settings) async {
-    if (_isPlayingAll) {
+    if (_isOpeningRolePlay || _isPlayingAll) {
       return;
     }
     final pauseMode = settings.pauseBetweenCues;
@@ -1111,8 +1119,11 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
         mediaPositionMs: current?.inMilliseconds,
       );
       await _seekActivityAudio(audioPlayer, Duration(milliseconds: seekMs));
+      if (!mounted || sessionAtStart != _playAllSessionId) return;
       await PracticeAudioRoute.prepare();
+      if (!mounted || sessionAtStart != _playAllSessionId) return;
       await audioPlayer.resume();
+      if (!mounted || sessionAtStart != _playAllSessionId) return;
       setState(() => _isPlaying = true);
 
       _audioPositionSub?.cancel();
@@ -1522,7 +1533,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
   }
 
   Future<void> _onRecordTap() async {
-    if (_isCueTranscribing) {
+    if (_isCueTranscribing || _isOpeningRolePlay) {
       return;
     }
     if (_isCueRecording) {
@@ -1532,18 +1543,66 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     await _startCueRecording();
   }
 
+  Future<void> _openRolePlay(RolePlayDialogue dialogue) async {
+    if (_isOpeningRolePlay || _isCueRecording || _isCueTranscribing) return;
+    final audio = _audioPlayerReady ? _audioPlayer : null;
+    if (audio == null) return;
+
+    setState(() => _isOpeningRolePlay = true);
+    final playback = RolePlayCuePlayback(
+      audioPlayer: audio,
+      playbackSpeed: _playbackSpeed,
+    );
+    final recognizer = RolePlayRecognizer();
+    try {
+      await _stopPlayAll();
+      _wordTapPlayUntilMs = null;
+      await audio.pause();
+      if (!mounted) return;
+      final restoreMs = _lastKnownAudioPositionMs;
+      setState(() => _isPlaying = false);
+      unawaited(WakelockPlus.enable());
+
+      final route = MaterialPageRoute<void>(
+        builder: (_) => PracticeRolePlayScreen(
+          dialogue: dialogue,
+          locale: _sourceLocaleIdentifier,
+          listen: recognizer.listen,
+          cancelListening: recognizer.cancel,
+          playCue: playback.play,
+          stopPlayback: playback.stop,
+        ),
+      );
+      await Navigator.of(context).push(route);
+      await route.completed;
+      await playback.stop();
+      await recognizer.cancel();
+      if (!mounted || restoreMs == null) return;
+      await _seekActivityAudio(audio, Duration(milliseconds: restoreMs));
+      _lastKnownAudioPositionMs = restoreMs;
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_l10n.rolePlayPlaybackError)));
+    } finally {
+      unawaited(WakelockPlus.disable());
+      if (mounted) setState(() => _isOpeningRolePlay = false);
+    }
+  }
+
   Future<void> _startCueRecording() async {
     setState(() {
       _practiceRecordingElapsed = Duration.zero;
     });
 
     final granted = await _ensureMicrophonePermissionForCue();
-    if (!granted || !mounted) {
+    if (!granted || !mounted || _isOpeningRolePlay) {
       return;
     }
 
     final speechReady = await _ensureSpeechRecognitionReadyForCue();
-    if (!speechReady || !mounted) {
+    if (!speechReady || !mounted || _isOpeningRolePlay) {
       return;
     }
 
@@ -1558,6 +1617,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     if (prev != null && prev.isNotEmpty) {
       await _deleteCueTempRecordingFile(prev);
     }
+    if (!mounted || _isOpeningRolePlay) return;
 
     setState(() {
       _cueRecordingTempPath = path;
@@ -1787,6 +1847,18 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          if (_rolePlayDialogue case final dialogue?)
+            IconButton(
+              tooltip: _l10n.rolePlayTitle,
+              icon: const Icon(Icons.record_voice_over_outlined),
+              onPressed:
+                  _isOpeningRolePlay ||
+                      _isCueRecording ||
+                      _isCueTranscribing ||
+                      !_audioPlayerReady
+                  ? null
+                  : () => unawaited(_openRolePlay(dialogue)),
+            ),
           // Speed button
           TextButton(
             onPressed: () async {
@@ -3720,7 +3792,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
         // the native source, which leaves those seeks waiting for completion.
         await player.setReleaseMode(ReleaseMode.stop);
         _audioCompletionSub = player.onPlayerComplete.listen((_) {
-          if (!mounted) return;
+          if (!mounted || _isOpeningRolePlay) return;
           final endMs = _loadedMediaDurationMs;
           if (endMs != null) _recordListeningPosition(endMs, completed: true);
           if (_isPlayingAll) return;
@@ -3817,6 +3889,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
   }
 
   Future<void> _togglePlayback() async {
+    if (_isOpeningRolePlay) return;
     final audioPlayer = _audioPlayer;
     if (audioPlayer != null && _audioPlayerReady) {
       if (_isPlaying) {
@@ -3844,10 +3917,13 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
           mediaPositionMs: rawMs,
         );
         await _seekActivityAudio(audioPlayer, Duration(milliseconds: seekMs));
+        if (_isOpeningRolePlay) return;
         await PracticeAudioRoute.prepare();
+        if (_isOpeningRolePlay) return;
         await audioPlayer.resume();
+        if (!mounted || _isOpeningRolePlay) return;
         unawaited(WakelockPlus.enable());
-        if (mounted) setState(() => _isPlaying = true);
+        setState(() => _isPlaying = true);
       }
       return;
     }
@@ -3899,7 +3975,9 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
   }
 
   Future<void> _selectCue(int nextIndex) async {
-    if (nextIndex < 0 || nextIndex >= _activeCues.length) {
+    if (_isOpeningRolePlay ||
+        nextIndex < 0 ||
+        nextIndex >= _activeCues.length) {
       return;
     }
 

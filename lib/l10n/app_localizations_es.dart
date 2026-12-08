@@ -2911,4 +2911,75 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => 'Consultando tu vocabulario…';
+
+  @override
+  String get rolePlayTitle => 'Juego de roles';
+
+  @override
+  String get rolePlayChooseRole => 'Elige tu papel';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      'Lee por turnos con Bantera. Bantera reproduce las frases largas del otro papel.';
+
+  @override
+  String get rolePlayFirstRole => 'Hablar primero';
+
+  @override
+  String get rolePlaySecondRole => 'Hablar en segundo lugar';
+
+  @override
+  String get rolePlayStart => 'Empezar el juego de roles';
+
+  @override
+  String get rolePlayYourTurn => 'Tu turno';
+
+  @override
+  String get rolePlayPartnerTurn => 'Turno de Bantera';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'Frase $cue de $total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '$percent % de coincidencia';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'Para continuar, lo que digas debe coincidir al menos en un $percent % con la frase.';
+  }
+
+  @override
+  String get rolePlayListening => 'Escuchando…';
+
+  @override
+  String get rolePlayGettingReady => 'Preparando…';
+
+  @override
+  String get rolePlayTryAgain => 'Volver a intentar';
+
+  @override
+  String get rolePlayRetryLine => 'Vuelve a decir la frase.';
+
+  @override
+  String get rolePlayComplete => 'Diálogo completado';
+
+  @override
+  String get rolePlayPlaybackError => 'No se pudo reproducir esta frase.';
+
+  @override
+  String get rolePlayRecognitionError =>
+      'No se pudo reconocer tu voz. Comprueba el acceso al micrófono y vuelve a intentarlo.';
+
+  @override
+  String get rolePlayReplay => 'Jugar de nuevo';
+
+  @override
+  String get rolePlayFinish => 'Listo';
+
+  @override
+  String get rolePlayHeard => 'Texto reconocido';
 }
