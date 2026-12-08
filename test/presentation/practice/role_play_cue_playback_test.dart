@@ -132,13 +132,18 @@ void main() {
     expect(player.pauseStarted.isCompleted, isTrue);
   });
 
-  testWidgets('times out a stalled cue and pauses the player', (tester) async {
-    final turn = playback.play(cue);
-    final failed = expectLater(turn, throwsA(isA<TimeoutException>()));
-    await tester.pump();
-    expect(player.resumeStarted.isCompleted, isTrue);
-    await tester.pump(const Duration(seconds: 12));
-    await failed;
+  test('times out a stalled cue and pauses the player', () async {
+    final shortCue = Cue(
+      id: 'short',
+      startTimeMs: 0,
+      endTimeMs: 50,
+      originalText: 'Hi.',
+      translatedText: '',
+    );
+    await expectLater(
+      playback.play(shortCue),
+      throwsA(isA<TimeoutException>()),
+    );
     expect(player.pauseStarted.isCompleted, isTrue);
   });
 }

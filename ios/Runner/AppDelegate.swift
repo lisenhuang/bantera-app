@@ -126,7 +126,10 @@ import UserNotifications
     aiAudioBridge = BanteraAiAudioBridge(messenger: callEngine.binaryMessenger)
     aiCallActivityBridge = BanteraAiCallActivityBridge(messenger: callEngine.binaryMessenger)
     photoSaveBridge = BanteraPhotoSaveBridge(binaryMessenger: callEngine.binaryMessenger)
-    callKit.onAiAudioPreparing = { [weak self] in self?.aiAudioBridge?.reserveCallKitAudio() }
+    callKit.onAiAudioPreparing = { [weak self] in
+      self?.aiAudioBridge?.reserveCallKitAudio()
+      self?.rolePlaySpeechBridge?.interrupt()
+    }
     callKit.onAiAudioActivated = { [weak self] in
       guard let audio = self?.aiAudioBridge else { throw NSError(domain: "BanteraAudio", code: 1) }
       try audio.prepareCallKitAudio()
@@ -224,15 +227,19 @@ private final class BanteraRolePlaySpeechBridge {
     interruptionObserver = NotificationCenter.default.addObserver(
       forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
     ) { [weak self] notification in
-      guard let self, let attempt = self.activeAttempt,
-            notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+      guard notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
               == AVAudioSession.InterruptionType.began.rawValue else { return }
-      self.end(attempt: attempt, error: "unavailable", interrupted: true)
+      self?.interrupt()
     }
   }
 
   deinit {
     if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
+  }
+
+  func interrupt() {
+    guard let attempt = activeAttempt else { return }
+    end(attempt: attempt, error: "unavailable", interrupted: true)
   }
 
   private func start(attempt: Int, locale: String, result: FlutterResult) {
