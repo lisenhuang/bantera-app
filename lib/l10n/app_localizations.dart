@@ -5107,6 +5107,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checking your vocabulary…'**
   String get aiCheckingVocabulary;
+
+  /// No description provided for @rolePlayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Role-play'**
+  String get rolePlayTitle;
+
+  /// No description provided for @rolePlayChooseRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your role'**
+  String get rolePlayChooseRole;
+
+  /// No description provided for @rolePlayChooseRoleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Take turns reading the long cues. Bantera plays the other lines from the dialogue.'**
+  String get rolePlayChooseRoleDescription;
+
+  /// No description provided for @rolePlayFirstRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak first'**
+  String get rolePlayFirstRole;
+
+  /// No description provided for @rolePlaySecondRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak second'**
+  String get rolePlaySecondRole;
+
+  /// No description provided for @rolePlayStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start role-play'**
+  String get rolePlayStart;
+
+  /// No description provided for @rolePlayYourTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turn'**
+  String get rolePlayYourTurn;
+
+  /// No description provided for @rolePlayPartnerTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Bantera’s turn'**
+  String get rolePlayPartnerTurn;
+
+  /// No description provided for @rolePlayProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Line {cue} of {total}'**
+  String rolePlayProgress(int cue, int total);
+
+  /// No description provided for @rolePlayMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% match'**
+  String rolePlayMatch(int percent);
+
+  /// No description provided for @rolePlayMatchGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Match at least {percent}% of the line to continue.'**
+  String rolePlayMatchGoal(int percent);
+
+  /// No description provided for @rolePlayListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening…'**
+  String get rolePlayListening;
+
+  /// No description provided for @rolePlayGettingReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting ready…'**
+  String get rolePlayGettingReady;
+
+  /// No description provided for @rolePlayTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get rolePlayTryAgain;
+
+  /// No description provided for @rolePlayRetryLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the line again.'**
+  String get rolePlayRetryLine;
+
+  /// No description provided for @rolePlayComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Dialogue complete'**
+  String get rolePlayComplete;
+
+  /// No description provided for @rolePlayPlaybackError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t play this line.'**
+  String get rolePlayPlaybackError;
+
+  /// No description provided for @rolePlayRecognitionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t recognize speech. Check microphone access and try again.'**
+  String get rolePlayRecognitionError;
+
+  /// No description provided for @rolePlayReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get rolePlayReplay;
+
+  /// No description provided for @rolePlayFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get rolePlayFinish;
+
+  /// No description provided for @rolePlayHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized speech'**
+  String get rolePlayHeard;
 }
 
 class _AppLocalizationsDelegate

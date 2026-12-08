@@ -2911,4 +2911,75 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => 'Проверяем ваш словарь…';
+
+  @override
+  String get rolePlayTitle => 'Ролевая игра';
+
+  @override
+  String get rolePlayChooseRole => 'Выберите роль';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      'Читайте длинные реплики по очереди. Bantera воспроизводит остальные реплики диалога.';
+
+  @override
+  String get rolePlayFirstRole => 'Говорить первым';
+
+  @override
+  String get rolePlaySecondRole => 'Говорить вторым';
+
+  @override
+  String get rolePlayStart => 'Начать ролевую игру';
+
+  @override
+  String get rolePlayYourTurn => 'Ваша очередь';
+
+  @override
+  String get rolePlayPartnerTurn => 'Очередь Bantera';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'Реплика $cue из $total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return 'Совпадение: $percent%';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'Чтобы продолжить, произнесите реплику с совпадением не менее $percent%.';
+  }
+
+  @override
+  String get rolePlayListening => 'Слушаю…';
+
+  @override
+  String get rolePlayGettingReady => 'Подготовка…';
+
+  @override
+  String get rolePlayTryAgain => 'Попробовать снова';
+
+  @override
+  String get rolePlayRetryLine => 'Произнесите реплику ещё раз.';
+
+  @override
+  String get rolePlayComplete => 'Диалог завершён';
+
+  @override
+  String get rolePlayPlaybackError => 'Не удалось воспроизвести эту реплику.';
+
+  @override
+  String get rolePlayRecognitionError =>
+      'Не удалось распознать речь. Проверьте доступ к микрофону и попробуйте снова.';
+
+  @override
+  String get rolePlayReplay => 'Сыграть ещё раз';
+
+  @override
+  String get rolePlayFinish => 'Готово';
+
+  @override
+  String get rolePlayHeard => 'Распознанная речь';
 }

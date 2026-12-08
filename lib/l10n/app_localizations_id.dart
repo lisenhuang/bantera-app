@@ -2839,4 +2839,75 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => 'Memeriksa kosakatamu…';
+
+  @override
+  String get rolePlayTitle => 'Bermain peran';
+
+  @override
+  String get rolePlayChooseRole => 'Pilih peranmu';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      'Bacakan kalimat panjang secara bergantian. Bantera memutar kalimat lain dari dialog.';
+
+  @override
+  String get rolePlayFirstRole => 'Bicara duluan';
+
+  @override
+  String get rolePlaySecondRole => 'Bicara kedua';
+
+  @override
+  String get rolePlayStart => 'Mulai bermain peran';
+
+  @override
+  String get rolePlayYourTurn => 'Giliranmu';
+
+  @override
+  String get rolePlayPartnerTurn => 'Giliran Bantera';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'Kalimat $cue dari $total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '$percent% cocok';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'Agar bisa lanjut, ucapanmu harus cocok setidaknya $percent% dengan kalimat ini.';
+  }
+
+  @override
+  String get rolePlayListening => 'Mendengarkan…';
+
+  @override
+  String get rolePlayGettingReady => 'Bersiap…';
+
+  @override
+  String get rolePlayTryAgain => 'Coba lagi';
+
+  @override
+  String get rolePlayRetryLine => 'Ucapkan kalimat ini sekali lagi.';
+
+  @override
+  String get rolePlayComplete => 'Dialog selesai';
+
+  @override
+  String get rolePlayPlaybackError => 'Kalimat ini tidak dapat diputar.';
+
+  @override
+  String get rolePlayRecognitionError =>
+      'Ucapan tidak dapat dikenali. Periksa akses mikrofon dan coba lagi.';
+
+  @override
+  String get rolePlayReplay => 'Main lagi';
+
+  @override
+  String get rolePlayFinish => 'Selesai';
+
+  @override
+  String get rolePlayHeard => 'Ucapan yang dikenali';
 }

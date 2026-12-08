@@ -2701,4 +2701,75 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => '単語帳を確認しています…';
+
+  @override
+  String get rolePlayTitle => 'ロールプレイ';
+
+  @override
+  String get rolePlayChooseRole => '役を選ぶ';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      '長いセリフを交互に読みます。Banteraが相手役のセリフを再生します。';
+
+  @override
+  String get rolePlayFirstRole => '先に話す';
+
+  @override
+  String get rolePlaySecondRole => '後から話す';
+
+  @override
+  String get rolePlayStart => 'ロールプレイを始める';
+
+  @override
+  String get rolePlayYourTurn => 'あなたの番';
+
+  @override
+  String get rolePlayPartnerTurn => 'Banteraの番';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'セリフ $cue / $total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '一致率 $percent%';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'セリフとの一致率が$percent%以上になると次に進みます。';
+  }
+
+  @override
+  String get rolePlayListening => '聞き取り中…';
+
+  @override
+  String get rolePlayGettingReady => '準備中…';
+
+  @override
+  String get rolePlayTryAgain => 'もう一度試す';
+
+  @override
+  String get rolePlayRetryLine => 'もう一度このセリフを読んでください。';
+
+  @override
+  String get rolePlayComplete => '会話完了';
+
+  @override
+  String get rolePlayPlaybackError => 'このセリフを再生できませんでした。';
+
+  @override
+  String get rolePlayRecognitionError =>
+      '音声を認識できませんでした。マイクへのアクセスを確認して、もう一度お試しください。';
+
+  @override
+  String get rolePlayReplay => 'もう一度練習する';
+
+  @override
+  String get rolePlayFinish => '完了';
+
+  @override
+  String get rolePlayHeard => '認識した内容';
 }

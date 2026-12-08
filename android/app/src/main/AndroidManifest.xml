@@ -81,7 +81,7 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- SpeechRecognizer (Android 13+) for practice-page audio transcription -->
+        <!-- SpeechRecognizer for practice recordings and live role-play -->
         <intent>
             <action android:name="android.speech.RecognitionService"/>
         </intent>

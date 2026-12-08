@@ -2836,4 +2836,75 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => 'Kelime listeniz kontrol ediliyor…';
+
+  @override
+  String get rolePlayTitle => 'Rol yapma';
+
+  @override
+  String get rolePlayChooseRole => 'Rolünü seç';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      'Uzun replikleri sırayla okuyun. Bantera diyalogdaki diğer replikleri çalar.';
+
+  @override
+  String get rolePlayFirstRole => 'İlk sen konuş';
+
+  @override
+  String get rolePlaySecondRole => 'İkinci sen konuş';
+
+  @override
+  String get rolePlayStart => 'Rol yapmaya başla';
+
+  @override
+  String get rolePlayYourTurn => 'Sıra sende';
+
+  @override
+  String get rolePlayPartnerTurn => 'Sıra Bantera’da';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'Replik $cue / $total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '%$percent eşleşme';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'Devam etmek için söylediklerin replikle en az %$percent eşleşmeli.';
+  }
+
+  @override
+  String get rolePlayListening => 'Dinleniyor…';
+
+  @override
+  String get rolePlayGettingReady => 'Hazırlanıyor…';
+
+  @override
+  String get rolePlayTryAgain => 'Tekrar dene';
+
+  @override
+  String get rolePlayRetryLine => 'Repliği tekrar söyle.';
+
+  @override
+  String get rolePlayComplete => 'Diyalog tamamlandı';
+
+  @override
+  String get rolePlayPlaybackError => 'Bu replik çalınamadı.';
+
+  @override
+  String get rolePlayRecognitionError =>
+      'Konuşma tanınamadı. Mikrofon erişimini kontrol edip tekrar dene.';
+
+  @override
+  String get rolePlayReplay => 'Yeniden oyna';
+
+  @override
+  String get rolePlayFinish => 'Bitti';
+
+  @override
+  String get rolePlayHeard => 'Tanınan konuşma';
 }

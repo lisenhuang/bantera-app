@@ -50,8 +50,16 @@ class MainActivity : FlutterActivity() {
     private val localAudioWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var aiAudioBridge: BanteraAiAudioBridge? = null
     private var waveformBridge: AudioWaveformBridge? = null
+    private var rolePlaySpeechBridge: RolePlaySpeechBridge? = null
 
-    override fun onDestroy() { voiceDecodeWorker.shutdown(); localAudioWorker.shutdown(); waveformBridge?.dispose(); aiAudioBridge?.dispose(); super.onDestroy() }
+    override fun onDestroy() {
+        rolePlaySpeechBridge?.dispose()
+        voiceDecodeWorker.shutdown()
+        localAudioWorker.shutdown()
+        waveformBridge?.dispose()
+        aiAudioBridge?.dispose()
+        super.onDestroy()
+    }
 
     private var photoSaveBridge: PhotoSaveBridge? = null
 
@@ -95,6 +103,7 @@ class MainActivity : FlutterActivity() {
         waveformBridge = AudioWaveformBridge(flutterEngine.dartExecutor.binaryMessenger)
         aiAudioBridge = BanteraAiAudioBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         photoSaveBridge = PhotoSaveBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+        rolePlaySpeechBridge = RolePlaySpeechBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bantera/word_boundaries")
             .setMethodCallHandler { call, result ->
                 if (call.method != "tokenize") {

@@ -73,7 +73,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose photos for your profile or to share with Bantera AI.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Bantera uses speech recognition to transcribe practice recordings and uploaded audio.</string>
+	<string>Bantera uses speech recognition for live role-play, practice recordings, and uploaded audio.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

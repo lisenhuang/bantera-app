@@ -2918,4 +2918,75 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => 'Consultation de votre vocabulaire…';
+
+  @override
+  String get rolePlayTitle => 'Jeu de rôle';
+
+  @override
+  String get rolePlayChooseRole => 'Choisissez votre rôle';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      'Lisez à tour de rôle les répliques longues. Bantera joue les autres répliques du dialogue.';
+
+  @override
+  String get rolePlayFirstRole => 'Parler en premier';
+
+  @override
+  String get rolePlaySecondRole => 'Parler en deuxième';
+
+  @override
+  String get rolePlayStart => 'Lancer le jeu de rôle';
+
+  @override
+  String get rolePlayYourTurn => 'À vous de parler';
+
+  @override
+  String get rolePlayPartnerTurn => 'Au tour de Bantera';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'Réplique $cue sur $total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '$percent % de correspondance';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'Pour continuer, ce que vous dites doit correspondre à au moins $percent % de la réplique.';
+  }
+
+  @override
+  String get rolePlayListening => 'À l’écoute…';
+
+  @override
+  String get rolePlayGettingReady => 'Préparation…';
+
+  @override
+  String get rolePlayTryAgain => 'Réessayer';
+
+  @override
+  String get rolePlayRetryLine => 'Répétez la réplique.';
+
+  @override
+  String get rolePlayComplete => 'Dialogue terminé';
+
+  @override
+  String get rolePlayPlaybackError => 'Impossible de lire cette réplique.';
+
+  @override
+  String get rolePlayRecognitionError =>
+      'Impossible de reconnaître votre voix. Vérifiez l’accès au micro et réessayez.';
+
+  @override
+  String get rolePlayReplay => 'Rejouer';
+
+  @override
+  String get rolePlayFinish => 'Terminé';
+
+  @override
+  String get rolePlayHeard => 'Texte reconnu';
 }

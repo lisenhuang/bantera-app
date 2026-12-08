@@ -2903,4 +2903,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => 'Checking your vocabulary…';
+
+  @override
+  String get rolePlayTitle => 'Role-play';
+
+  @override
+  String get rolePlayChooseRole => 'Choose your role';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      'Take turns reading the long cues. Bantera plays the other lines from the dialogue.';
+
+  @override
+  String get rolePlayFirstRole => 'Speak first';
+
+  @override
+  String get rolePlaySecondRole => 'Speak second';
+
+  @override
+  String get rolePlayStart => 'Start role-play';
+
+  @override
+  String get rolePlayYourTurn => 'Your turn';
+
+  @override
+  String get rolePlayPartnerTurn => 'Bantera’s turn';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'Line $cue of $total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '$percent% match';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'Match at least $percent% of the line to continue.';
+  }
+
+  @override
+  String get rolePlayListening => 'Listening…';
+
+  @override
+  String get rolePlayGettingReady => 'Getting ready…';
+
+  @override
+  String get rolePlayTryAgain => 'Try again';
+
+  @override
+  String get rolePlayRetryLine => 'Try the line again.';
+
+  @override
+  String get rolePlayComplete => 'Dialogue complete';
+
+  @override
+  String get rolePlayPlaybackError => 'Couldn’t play this line.';
+
+  @override
+  String get rolePlayRecognitionError =>
+      'Couldn’t recognize speech. Check microphone access and try again.';
+
+  @override
+  String get rolePlayReplay => 'Play again';
+
+  @override
+  String get rolePlayFinish => 'Done';
+
+  @override
+  String get rolePlayHeard => 'Recognized speech';
 }

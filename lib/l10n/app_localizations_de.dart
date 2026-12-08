@@ -2912,4 +2912,76 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aiCheckingVocabulary => 'Dein Wortschatz wird geprüft…';
+
+  @override
+  String get rolePlayTitle => 'Rollenspiel';
+
+  @override
+  String get rolePlayChooseRole => 'Wähle deine Rolle';
+
+  @override
+  String get rolePlayChooseRoleDescription =>
+      'Lies die langen Dialogzeilen abwechselnd mit Bantera. Bantera spielt die Zeilen der anderen Rolle ab.';
+
+  @override
+  String get rolePlayFirstRole => 'Zuerst sprechen';
+
+  @override
+  String get rolePlaySecondRole => 'Als Zweites sprechen';
+
+  @override
+  String get rolePlayStart => 'Rollenspiel starten';
+
+  @override
+  String get rolePlayYourTurn => 'Du bist dran';
+
+  @override
+  String get rolePlayPartnerTurn => 'Bantera ist dran';
+
+  @override
+  String rolePlayProgress(int cue, int total) {
+    return 'Zeile $cue von $total';
+  }
+
+  @override
+  String rolePlayMatch(int percent) {
+    return '$percent % Übereinstimmung';
+  }
+
+  @override
+  String rolePlayMatchGoal(int percent) {
+    return 'Für die nächste Zeile muss deine Antwort zu mindestens $percent % übereinstimmen.';
+  }
+
+  @override
+  String get rolePlayListening => 'Höre zu…';
+
+  @override
+  String get rolePlayGettingReady => 'Wird vorbereitet…';
+
+  @override
+  String get rolePlayTryAgain => 'Erneut versuchen';
+
+  @override
+  String get rolePlayRetryLine => 'Sprich die Zeile noch einmal.';
+
+  @override
+  String get rolePlayComplete => 'Dialog abgeschlossen';
+
+  @override
+  String get rolePlayPlaybackError =>
+      'Diese Zeile konnte nicht abgespielt werden.';
+
+  @override
+  String get rolePlayRecognitionError =>
+      'Deine Stimme wurde nicht erkannt. Prüfe den Mikrofonzugriff und versuche es erneut.';
+
+  @override
+  String get rolePlayReplay => 'Noch einmal spielen';
+
+  @override
+  String get rolePlayFinish => 'Fertig';
+
+  @override
+  String get rolePlayHeard => 'Erkannte Sprache';
 }
