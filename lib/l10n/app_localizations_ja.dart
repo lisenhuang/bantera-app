@@ -2728,6 +2728,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rolePlaySecondRole => '後から話す';
 
   @override
+  String get rolePlaySave => 'この録音をこの端末に保存';
+
+  @override
+  String get rolePlayHistory => 'ロールプレイ履歴';
+
+  @override
+  String get rolePlayEmptyHistory => 'このレッスンの録音はまだありません。';
+
+  @override
+  String get rolePlaySaving => '録音を保存中…';
+
+  @override
+  String get rolePlaySaveError => '録音を保存できませんでした。';
+
+  @override
+  String get rolePlayReview => '録音を聞き返す';
+
+  @override
+  String get rolePlayDeleteRecording => 'この録音を削除しますか？';
+
+  @override
   String get rolePlayStart => 'ロールプレイを始める';
 
   @override

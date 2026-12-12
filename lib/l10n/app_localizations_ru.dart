@@ -2938,6 +2938,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rolePlaySecondRole => 'Говорить вторым';
 
   @override
+  String get rolePlaySave => 'Сохранить эту запись на устройстве';
+
+  @override
+  String get rolePlayHistory => 'История ролевых диалогов';
+
+  @override
+  String get rolePlayEmptyHistory =>
+      'Для этого урока ещё нет сохранённых записей.';
+
+  @override
+  String get rolePlaySaving => 'Сохранение записи…';
+
+  @override
+  String get rolePlaySaveError => 'Не удалось сохранить запись.';
+
+  @override
+  String get rolePlayReview => 'Прослушать запись';
+
+  @override
+  String get rolePlayDeleteRecording => 'Удалить эту запись?';
+
+  @override
   String get rolePlayStart => 'Начать ролевую игру';
 
   @override

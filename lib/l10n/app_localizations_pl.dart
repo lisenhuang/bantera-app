@@ -2952,6 +2952,27 @@ class AppLocalizationsPl extends AppLocalizations {
   String get rolePlaySecondRole => 'Mów jako drugi';
 
   @override
+  String get rolePlaySave => 'Zapisz to nagranie na tym urządzeniu';
+
+  @override
+  String get rolePlayHistory => 'Historia odgrywania ról';
+
+  @override
+  String get rolePlayEmptyHistory => 'Brak zapisanych nagrań dla tej lekcji.';
+
+  @override
+  String get rolePlaySaving => 'Zapisywanie nagrania…';
+
+  @override
+  String get rolePlaySaveError => 'Nie udało się zapisać nagrania.';
+
+  @override
+  String get rolePlayReview => 'Odsłuchaj nagranie';
+
+  @override
+  String get rolePlayDeleteRecording => 'Usunąć to nagranie?';
+
+  @override
   String get rolePlayStart => 'Zacznij odgrywanie ról';
 
   @override

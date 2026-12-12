@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
@@ -6,6 +7,7 @@ import 'package:audioplayers/audioplayers.dart';
 import '../../domain/models/models.dart';
 import '../../infrastructure/practice_audio_route.dart';
 import '../../infrastructure/role_play_speaker_analysis.dart';
+import '../../infrastructure/role_play_history.dart';
 
 /// Plays a single role-play turn on the already loaded Practice Player media.
 class RolePlayCuePlayback {
@@ -19,6 +21,18 @@ class RolePlayCuePlayback {
   final double _playbackSpeed;
   Future<void>? _playback;
   Completer<Object?>? _turnFinished;
+
+  RolePlayHistory? historyFor(String? owner, String mediaId) {
+    final source = _audioPlayer.source;
+    if (!Platform.isIOS ||
+        source is! DeviceFileSource ||
+        owner == null ||
+        owner.isEmpty ||
+        mediaId.isEmpty) {
+      return null;
+    }
+    return RolePlayHistory(owner, mediaId, source.path);
+  }
 
   Future<Set<int>?> detectTurns(List<Cue> cues) async {
     final source = _audioPlayer.source;

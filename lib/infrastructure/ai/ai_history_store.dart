@@ -1,3 +1,4 @@
+import '../pcm_wave.dart';
 import '../local_audio_storage.dart';
 import 'ai_image_search.dart';
 import 'ai_video_search.dart';
@@ -745,22 +746,7 @@ class AiHistoryStore {
 
 Uint8List aiWave(Uint8List pcm, int rate) {
   final bytes = Uint8List(44 + pcm.length);
-  final data = ByteData.sublistView(bytes);
-  void tag(int at, String text) =>
-      bytes.setRange(at, at + text.length, ascii.encode(text));
-  tag(0, 'RIFF');
-  data.setUint32(4, 36 + pcm.length, Endian.little);
-  tag(8, 'WAVE');
-  tag(12, 'fmt ');
-  data.setUint32(16, 16, Endian.little);
-  data.setUint16(20, 1, Endian.little);
-  data.setUint16(22, 1, Endian.little);
-  data.setUint32(24, rate, Endian.little);
-  data.setUint32(28, rate * 2, Endian.little);
-  data.setUint16(32, 2, Endian.little);
-  data.setUint16(34, 16, Endian.little);
-  tag(36, 'data');
-  data.setUint32(40, pcm.length, Endian.little);
+  bytes.setRange(0, 44, pcmWaveHeader(pcm.length, rate));
   bytes.setRange(44, bytes.length, pcm);
   return bytes;
 }

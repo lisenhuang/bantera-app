@@ -2930,6 +2930,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rolePlaySecondRole => 'Speak second';
 
   @override
+  String get rolePlaySave => 'Save this recording on this device';
+
+  @override
+  String get rolePlayHistory => 'Role-play history';
+
+  @override
+  String get rolePlayEmptyHistory => 'No recordings saved for this lesson yet.';
+
+  @override
+  String get rolePlaySaving => 'Saving recording…';
+
+  @override
+  String get rolePlaySaveError => 'Couldn’t save the recording.';
+
+  @override
+  String get rolePlayReview => 'Review recording';
+
+  @override
+  String get rolePlayDeleteRecording => 'Delete this recording?';
+
+  @override
   String get rolePlayStart => 'Start role-play';
 
   @override

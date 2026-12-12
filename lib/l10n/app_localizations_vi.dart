@@ -2859,6 +2859,28 @@ class AppLocalizationsVi extends AppLocalizations {
   String get rolePlaySecondRole => 'Nói thứ hai';
 
   @override
+  String get rolePlaySave => 'Lưu bản ghi âm này trên thiết bị';
+
+  @override
+  String get rolePlayHistory => 'Lịch sử nhập vai';
+
+  @override
+  String get rolePlayEmptyHistory =>
+      'Chưa có bản ghi âm nào được lưu cho bài học này.';
+
+  @override
+  String get rolePlaySaving => 'Đang lưu bản ghi…';
+
+  @override
+  String get rolePlaySaveError => 'Không thể lưu bản ghi.';
+
+  @override
+  String get rolePlayReview => 'Nghe lại bản ghi';
+
+  @override
+  String get rolePlayDeleteRecording => 'Xóa bản ghi âm này?';
+
+  @override
   String get rolePlayStart => 'Bắt đầu nhập vai';
 
   @override

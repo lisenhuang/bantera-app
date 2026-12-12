@@ -2946,6 +2946,28 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rolePlaySecondRole => 'Parler en deuxième';
 
   @override
+  String get rolePlaySave => 'Enregistrer ce dialogue sur cet appareil';
+
+  @override
+  String get rolePlayHistory => 'Historique des jeux de rôle';
+
+  @override
+  String get rolePlayEmptyHistory =>
+      'Aucun enregistrement pour cette leçon pour le moment.';
+
+  @override
+  String get rolePlaySaving => 'Enregistrement en cours de sauvegarde…';
+
+  @override
+  String get rolePlaySaveError => 'Impossible de sauvegarder l’enregistrement.';
+
+  @override
+  String get rolePlayReview => 'Réécouter le dialogue';
+
+  @override
+  String get rolePlayDeleteRecording => 'Supprimer cet enregistrement ?';
+
+  @override
   String get rolePlayStart => 'Lancer le jeu de rôle';
 
   @override

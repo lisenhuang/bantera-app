@@ -9,6 +9,7 @@ import '../../infrastructure/local_practice_repository.dart';
 import '../../infrastructure/practice_playback_speed_store.dart';
 import '../../infrastructure/practice_progress_store.dart';
 import '../../infrastructure/user_profile_cache_store.dart';
+import '../../infrastructure/role_play_history.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Secondary settings page for account actions (e.g. delete account).
@@ -78,6 +79,7 @@ class _AccountMoreScreenState extends State<AccountMoreScreen> {
       await LocalPracticeRepository.instance.wipeAllDataForCurrentUser();
       if (session.userId != null) {
         await WordActivityNotifier.instance.removeUser(session.userId!);
+        await RolePlayHistory.removeUser(session.userId!);
       }
       await PracticeProgressStore.instance.clearAll();
       await PracticePlaybackSpeedStore.instance.clear();

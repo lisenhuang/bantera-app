@@ -2867,6 +2867,28 @@ class AppLocalizationsId extends AppLocalizations {
   String get rolePlaySecondRole => 'Bicara kedua';
 
   @override
+  String get rolePlaySave => 'Simpan rekaman ini di perangkat ini';
+
+  @override
+  String get rolePlayHistory => 'Riwayat bermain peran';
+
+  @override
+  String get rolePlayEmptyHistory =>
+      'Belum ada rekaman tersimpan untuk pelajaran ini.';
+
+  @override
+  String get rolePlaySaving => 'Menyimpan rekaman…';
+
+  @override
+  String get rolePlaySaveError => 'Rekaman tidak dapat disimpan.';
+
+  @override
+  String get rolePlayReview => 'Putar rekaman';
+
+  @override
+  String get rolePlayDeleteRecording => 'Hapus rekaman ini?';
+
+  @override
   String get rolePlayStart => 'Mulai bermain peran';
 
   @override

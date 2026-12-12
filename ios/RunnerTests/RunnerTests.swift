@@ -9,6 +9,35 @@ import WidgetKit
 @testable import Runner
 
 class RunnerTests: XCTestCase {
+  func testRolePlayTakeResolvesAliasedParentBeforeCreatingNewFile() throws {
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory
+    let folder = root.appendingPathComponent("bantera-role-" + UUID().uuidString)
+    try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: folder) }
+    let alias = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent(UUID().uuidString)
+    try fm.createSymbolicLink(at: alias, withDestinationURL: root)
+    defer { try? fm.removeItem(at: alias) }
+    let newFile = alias.appendingPathComponent(folder.lastPathComponent).appendingPathComponent("0.caf")
+    let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
+    let take = try XCTUnwrap(RolePlayTake(path: newFile.path, format: format))
+    let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4800))
+    buffer.frameLength = 4800
+    for i in 0..<4800 { buffer.floatChannelData![0][i] = Float(sin(Double(i) * 0.2)) * 0.25 }
+    for _ in 0..<10 { take.append(buffer) }
+    take.finish()
+    let pcm = try LocalAudioCodec.voicePcm(newFile)
+    XCTAssertEqual(Double(pcm.count) / 32000, 1, accuracy: 0.04)
+    XCTAssertTrue(pcm.contains { $0 > 10 })
+    XCTAssertNil(RolePlayTake(path: newFile.path, format: format))
+    XCTAssertNil(RolePlayTake(path: root.appendingPathComponent("0.caf").path, format: format))
+    let link = folder.appendingPathComponent("1.caf")
+    try fm.createSymbolicLink(at: link, withDestinationURL: newFile)
+    XCTAssertNil(RolePlayTake(path: link.path, format: format))
+  }
+
+
   func testPracticeTranscriptionResamplesAacWithoutCrashingOrTruncating() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

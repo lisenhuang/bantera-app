@@ -4,16 +4,20 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../core/daily_goal_celebration.dart';
 import '../../core/word_activity_notifier.dart';
 import '../../domain/activity/listening_word_tracker.dart';
 import '../../domain/models/models.dart';
 import '../../domain/practice/practice_role_play.dart';
 import '../../domain/practice/role_play_words.dart';
+import '../../infrastructure/role_play_history.dart';
 import '../../l10n/app_localizations.dart';
+import 'role_play_review_screen.dart';
 
 typedef RolePlayListen =
     Future<void> Function({
       required String locale,
+      String? recordingPath,
       required void Function(String transcript, bool isFinal) onResult,
       required void Function(String? error) onEnd,
       required void Function(bool active) onCapture,
@@ -34,9 +38,11 @@ class PracticeRolePlayScreen extends StatefulWidget {
     required this.stopPlayback,
     this.positions,
     this.detectTurns,
+    this.history,
   });
 
   final RolePlayDialogue dialogue;
+  final RolePlayHistory? history;
   final WordActivityNotifier activity;
   final String locale;
   final Stream<Duration>? positions;
@@ -78,6 +84,19 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
   List<String> _history = [];
   List<String> _partial = [];
   int _match = 0;
+  VoidCallback? _releaseGoal;
+  RolePlayDraft? _draft;
+  RolePlayRecording? _saved;
+  List<RolePlayRecording> _recordings = [];
+  bool _loadingHistory = false, _historyFailed = false;
+  bool _saveRecording = true,
+      _preparing = false,
+      _saving = false,
+      _saveFailed = false;
+  bool get _canRecord =>
+      widget.history != null &&
+      widget.history!.owner == _ownerId &&
+      _ownerId == widget.activity.accountId;
   bool _resolving = false;
   bool _reviewTurns = false;
   late final _starts = widget.dialogue.cues.map((c) => c.startTimeMs).toSet();
@@ -110,10 +129,192 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
     _ownerId = widget.activity.accountId;
     _lifecycle = AppLifecycleListener(onPause: _interruptTurn);
     _positionSub = widget.positions?.listen(_position, onError: (Object _) {});
+    if (_canRecord) {
+      _loadingHistory = true;
+      unawaited(_loadHistory());
+    }
     if (widget.dialogue.adjustable && widget.detectTurns != null) {
       _resolving = true;
       unawaited(_resolveTurns());
     }
+  }
+
+  Future<void> _loadHistory() async {
+    try {
+      final entries = await widget.history!.list();
+      if (mounted && _canRecord) {
+        final latest = _saved;
+        setState(
+          () => _recordings = [
+            if (latest != null &&
+                !entries.any(
+                  (entry) => entry.folder.path == latest.folder.path,
+                ))
+              latest,
+            ...entries,
+          ],
+        );
+      }
+    } catch (_) {
+      _historyFailed = true;
+    } finally {
+      if (mounted) setState(() => _loadingHistory = false);
+    }
+  }
+
+  Future<void> _startPractice() async {
+    if (_preparing || _saving || _active) return;
+    _releaseGoal ??= rolePlayInteractions.begin();
+    _saved = null;
+    _saveFailed = false;
+    if (_canRecord && _saveRecording) {
+      setState(() => _preparing = true);
+      try {
+        final draft = await widget.history!.begin();
+        if (!mounted || _leaving || !_canRecord) {
+          await draft.discard();
+          _finishGoalDeferral();
+          return;
+        }
+        _draft = draft;
+      } catch (_) {
+        _saveFailed = true;
+        _finishGoalDeferral();
+        return;
+      } finally {
+        if (mounted) setState(() => _preparing = false);
+      }
+    }
+    if (!mounted || _leaving) return;
+    _scripts.clear();
+    _matches.clear();
+    _skipped.clear();
+    _spokenWords = 0;
+    _listenedWords = 0;
+    await _beginTurn(0);
+  }
+
+  void _finishGoalDeferral() {
+    _releaseGoal?.call();
+    _releaseGoal = null;
+  }
+
+  Future<void> _saveDialogue() async {
+    final draft = _draft;
+    _draft = null;
+    if (draft == null) return;
+    if (!_canRecord ||
+        !_cues.indexed.any(
+          (pair) => pair.$1 % 2 == _role && !_skipped.contains(pair.$1),
+        )) {
+      await draft.discard();
+      return;
+    }
+    setState(() {
+      _saveFailed = false;
+      _saving = true;
+    });
+    try {
+      final result = await draft.save(_cues, _role, {..._skipped});
+      if (mounted && _canRecord) {
+        _saved = result;
+        _recordings = [result, ..._recordings];
+      }
+    } catch (_) {
+      if (mounted && !_leaving && _canRecord) {
+        _draft = draft;
+        _saveFailed = true;
+      } else {
+        await draft.discard();
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _review(RolePlayRecording item) {
+    if (!_canRecord) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RolePlayReviewScreen(recording: item),
+      ),
+    );
+  }
+
+  Future<void> _delete(RolePlayRecording item) async {
+    final l = AppLocalizations.of(context)!;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.rolePlayDeleteRecording),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.deleteLabel),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted || !_canRecord) return;
+    try {
+      await item.delete();
+      if (mounted) setState(() => _recordings.remove(item));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.practiceRecordingProcessError)),
+        );
+      }
+    }
+  }
+
+  List<Widget> _historyRows(AppLocalizations l) {
+    final local = MaterialLocalizations.of(context);
+    return [
+      const SizedBox(height: 24),
+      Text(l.rolePlayHistory, style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      if (_loadingHistory)
+        const LinearProgressIndicator()
+      else if (_historyFailed)
+        TextButton(
+          onPressed: () {
+            setState(() {
+              _loadingHistory = true;
+              _historyFailed = false;
+            });
+            unawaited(_loadHistory());
+          },
+          child: Text(l.rolePlayTryAgain),
+        )
+      else if (_recordings.isEmpty)
+        Text(
+          l.rolePlayEmptyHistory,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      for (final entry in _recordings)
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.play_circle_fill_rounded, size: 34),
+            title: Text(
+              '${local.formatMediumDate(entry.created)} · ${local.formatTimeOfDay(TimeOfDay.fromDateTime(entry.created))}',
+            ),
+            subtitle: Text(
+              '${entry.role == 0 ? l.rolePlayFirstRole : l.rolePlaySecondRole} · ${recordingTime(entry.cues.last.endTimeMs)}',
+            ),
+            onTap: () => _review(entry),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete_outline_rounded),
+              tooltip: l.deleteLabel,
+              onPressed: () => _delete(entry),
+            ),
+          ),
+        ),
+    ];
   }
 
   // Resolve once, before showing either role. A late decoder result must
@@ -258,6 +459,9 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
     _lifecycle.dispose();
     _positionSub?.cancel();
     _interruptTurn(leaving: true);
+    _finishGoalDeferral();
+    final draft = _draft;
+    if (draft != null) unawaited(_cleanup.whenComplete(draft.discard));
     _scroll.dispose();
     super.dispose();
   }
@@ -367,6 +571,11 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
     if (index == _cues.length) {
       setState(() => _phase = _Phase.complete);
       _syncActivity();
+      try {
+        await _saveDialogue();
+      } finally {
+        _finishGoalDeferral();
+      }
       return;
     }
     setState(() {
@@ -430,6 +639,7 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
 
     try {
       await widget.listen(
+        recordingPath: _draft?.nextTake(index, continuing: continuing),
         locale: widget.locale,
         onCapture: (active) {
           if (!_isCurrent(attempt)) return;
@@ -621,19 +831,28 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
       const SizedBox(height: 8),
       _adjustTurns(l10n),
     ],
+    if (_canRecord)
+      SwitchListTile.adaptive(
+        contentPadding: EdgeInsets.zero,
+        secondary: const Icon(Icons.save_outlined),
+        title: Text(l10n.rolePlaySave),
+        value: _saveRecording,
+        onChanged: _preparing
+            ? null
+            : (value) => setState(() => _saveRecording = value),
+      ),
+    if (_saveFailed && _saveRecording)
+      Text(
+        l10n.rolePlaySaveError,
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      ),
     const SizedBox(height: 16),
     FilledButton(
       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-      onPressed: () {
-        _scripts.clear();
-        _matches.clear();
-        _skipped.clear();
-        _spokenWords = 0;
-        _listenedWords = 0;
-        unawaited(_beginTurn(0));
-      },
+      onPressed: _preparing || _saving ? null : _startPractice,
       child: Text(l10n.rolePlayStart),
     ),
+    if (_canRecord) ..._historyRows(l10n),
   ];
 
   List<Widget> _completion(AppLocalizations l10n) => [
@@ -698,13 +917,50 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
       ),
     ),
     const SizedBox(height: 24),
+    if (_saving) ...[
+      Text(l10n.rolePlaySaving, textAlign: TextAlign.center),
+      const SizedBox(height: 8),
+      const LinearProgressIndicator(),
+      const SizedBox(height: 12),
+    ],
+    if (_saveFailed) ...[
+      Text(
+        l10n.rolePlaySaveError,
+        textAlign: TextAlign.center,
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      ),
+      if (_draft != null)
+        TextButton.icon(
+          onPressed: _saveDialogue,
+          icon: const Icon(Icons.refresh),
+          label: Text(l10n.rolePlayTryAgain),
+        ),
+    ],
+    if (_saved != null && _canRecord) ...[
+      FilledButton.tonalIcon(
+        onPressed: () => _review(_saved!),
+        icon: const Icon(Icons.play_circle_outline_rounded),
+        label: Text(l10n.rolePlayReview),
+      ),
+      const SizedBox(height: 8),
+    ],
     FilledButton(
       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-      onPressed: () => Navigator.of(context).pop(),
+      onPressed: _saving ? null : () => Navigator.of(context).pop(),
       child: Text(l10n.rolePlayFinish),
     ),
     TextButton(
-      onPressed: () => setState(() => _phase = _Phase.chooseRole),
+      onPressed: _saving
+          ? null
+          : () {
+              final draft = _draft;
+              _draft = null;
+              if (draft != null) unawaited(draft.discard());
+              setState(() {
+                _saveFailed = false;
+                _phase = _Phase.chooseRole;
+              });
+            },
       child: Text(l10n.rolePlayReplay),
     ),
   ];

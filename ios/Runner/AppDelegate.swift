@@ -182,6 +182,52 @@ import UserNotifications
   }
 }
 
+// Use the speech tap's existing input, without another audio session or
+// microphone. Close synchronously after removing the tap so the final
+// recognition result can immediately be followed by saving or deletion.
+final class RolePlayTake {
+  private var file: AVAudioFile?
+  private let lock = NSLock()
+  private let url: URL
+
+  init?(path: String?, format: AVAudioFormat) {
+    guard let path else { return nil }
+    // A new file cannot be resolved via realpath. Resolve the existing
+    // directory first so /var and /private/var identify the same container.
+    let requested = URL(fileURLWithPath: path)
+    let parent = requested.deletingLastPathComponent().resolvingSymlinksInPath()
+    let temp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    guard requested.pathExtension == "caf",
+          Int(requested.deletingPathExtension().lastPathComponent) != nil,
+          parent.lastPathComponent.hasPrefix("bantera-role-"),
+          parent.deletingLastPathComponent().path == temp.path else { return nil }
+    let destination = parent.appendingPathComponent(requested.lastPathComponent)
+    // Only create a new take, never follow a link in the final path component.
+    guard (try? FileManager.default.attributesOfItem(atPath: destination.path)) == nil,
+          let writer = try? AVAudioFile(forWriting: destination, settings: format.settings,
+                                         commonFormat: format.commonFormat,
+                                         interleaved: format.isInterleaved) else { return nil }
+    url = destination
+    file = writer
+  }
+
+  func append(_ buffer: AVAudioPCMBuffer) {
+    lock.lock()
+    defer { lock.unlock() }
+    do { try file?.write(from: buffer) }
+    catch {
+      file = nil
+      try? FileManager.default.removeItem(at: url)
+    }
+  }
+
+  func finish() {
+    lock.lock()
+    file = nil
+    lock.unlock()
+  }
+}
+
 /// Uses the same system language resolution as recorded practice, with one live
 /// audio task per role-play turn. Only the current task may report or release it.
 private final class BanteraRolePlaySpeechBridge {
@@ -193,6 +239,7 @@ private final class BanteraRolePlaySpeechBridge {
   private var request: SFSpeechAudioBufferRecognitionRequest?
   private var task: SFSpeechRecognitionTask?
   private var hasTap = false
+  private var take: RolePlayTake?
   private var previousAudioSetting: (
     AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions
   )?
@@ -210,7 +257,8 @@ private final class BanteraRolePlaySpeechBridge {
       }
       switch call.method {
       case "start":
-        self.start(attempt: attempt, locale: args["locale"] as? String ?? "", result: result)
+        self.start(attempt: attempt, locale: args["locale"] as? String ?? "",
+                   path: args["recordingPath"] as? String, result: result)
       case "finish":
         if self.activeAttempt == attempt {
           self.stopCapture()
@@ -242,7 +290,7 @@ private final class BanteraRolePlaySpeechBridge {
     end(attempt: attempt, error: "unavailable", interrupted: true)
   }
 
-  private func start(attempt: Int, locale: String, result: FlutterResult) {
+  private func start(attempt: Int, locale: String, path: String?, result: FlutterResult) {
     release()
     let audio = AVAudioSession.sharedInstance()
     guard canUseAudio() else {
@@ -284,8 +332,11 @@ private final class BanteraRolePlaySpeechBridge {
       recognizer = resolved.recognizer
       self.request = request
       activeAttempt = attempt
+      let capture = RolePlayTake(path: path, format: format)
+      take = capture
       input.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
         request.append(buffer)
+        capture?.append(buffer)
       }
       hasTap = true
       task = resolved.recognizer.recognitionTask(with: request) { [weak self] transcription, error in
@@ -327,6 +378,8 @@ private final class BanteraRolePlaySpeechBridge {
     engine.stop()
     if hasTap { engine.inputNode.removeTap(onBus: 0) }
     hasTap = false
+    take?.finish()
+    take = nil
     request?.endAudio()
     self.engine = nil
   }

@@ -1573,6 +1573,10 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
           positions: audio.onPositionChanged.where(
             (_) => audio.state == PlayerState.playing,
           ),
+          history: playback.historyFor(
+            WordActivityNotifier.instance.accountId,
+            widget.mediaItem.id,
+          ),
           detectTurns: playback.detectTurns,
           playCue: playback.play,
           stopPlayback: playback.stop,

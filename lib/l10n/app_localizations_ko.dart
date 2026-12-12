@@ -2745,6 +2745,27 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rolePlaySecondRole => '두 번째로 말하기';
 
   @override
+  String get rolePlaySave => '이 기기에 녹음 저장';
+
+  @override
+  String get rolePlayHistory => '역할극 기록';
+
+  @override
+  String get rolePlayEmptyHistory => '이 수업에 저장된 녹음이 아직 없습니다.';
+
+  @override
+  String get rolePlaySaving => '녹음 저장 중…';
+
+  @override
+  String get rolePlaySaveError => '녹음을 저장할 수 없습니다.';
+
+  @override
+  String get rolePlayReview => '녹음 다시 듣기';
+
+  @override
+  String get rolePlayDeleteRecording => '이 녹음을 삭제할까요?';
+
+  @override
   String get rolePlayStart => '역할극 시작';
 
   @override

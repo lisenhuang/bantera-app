@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:app/core/word_activity_notifier.dart';
+import 'package:app/core/daily_goal_celebration.dart';
 import 'package:app/domain/models/models.dart';
 import 'package:app/domain/practice/practice_role_play.dart';
 import 'package:app/l10n/app_localizations.dart';
+import 'package:app/infrastructure/role_play_history.dart';
 import 'package:app/l10n/app_localizations_en.dart';
 import 'package:app/presentation/practice/practice_role_play_screen.dart';
 import 'package:flutter/material.dart';
@@ -51,8 +54,49 @@ class _Activity extends Fake implements WordActivityNotifier {
   }
 }
 
+class _SavedSession extends Fake implements RolePlayHistory {
+  @override
+  String get owner => 'learner';
+  final draft = _Draft();
+  @override
+  Future<RolePlayDraft> begin() async => draft;
+  @override
+  Future<List<RolePlayRecording>> list() async => [
+    if (draft.result != null) draft.result!,
+  ];
+}
+
+class _Draft extends Fake implements RolePlayDraft {
+  RolePlayRecording? result;
+  Completer<void>? pending;
+  bool failOnce = false;
+  @override
+  String nextTake(int index, {required bool continuing}) =>
+      '/temporary/$index.caf';
+  @override
+  Future<RolePlayRecording> save(
+    List<Cue> cues,
+    int role,
+    Set<int> skipped,
+  ) async {
+    if (failOnce) {
+      failOnce = false;
+      throw const FileSystemException('Save failed');
+    }
+    await pending?.future;
+    return result = RolePlayRecording(
+      Directory('/saved'),
+      DateTime(2026, 12, 13, 9, 30),
+      role,
+      cues,
+      skipped,
+    );
+  }
+}
+
 class _DialogueAudio {
   final activity = _Activity();
+  final paths = <String?>[];
   final events = <String>[];
   final sessions = <void Function(String, bool)>[];
   final playedCues = <({String id, int? nextCueStartMs})>[];
@@ -64,10 +108,12 @@ class _DialogueAudio {
 
   Future<void> listen({
     required String locale,
+    String? recordingPath,
     required void Function(String transcript, bool isFinal) onResult,
     required void Function(String? error) onEnd,
     required void Function(bool active) onCapture,
   }) async {
+    paths.add(recordingPath);
     events.add('listen $locale');
     sessions.add(onResult);
     capture.add(onCapture);
@@ -96,6 +142,7 @@ class _DialogueAudio {
 PracticeRolePlayScreen _screen(
   _DialogueAudio audio, {
   Stream<Duration>? positions,
+  RolePlayHistory? history,
   List<String> lines = _script,
   Future<Set<int>?> Function(List<Cue>)? detectTurns,
 }) {
@@ -119,6 +166,7 @@ PracticeRolePlayScreen _screen(
   });
   return PracticeRolePlayScreen(
     activity: audio.activity,
+    history: history,
     dialogue: RolePlayDialogue.fromMedia(media)!,
     locale: 'en-NZ',
     positions: positions,
@@ -564,6 +612,127 @@ void main() {
       expect(audio.activity.spoken, 4);
     },
   );
+
+  testWidgets(
+    'goal is held through pause, partner playback and saving, then released',
+    (tester) async {
+      final audio = _DialogueAudio();
+      final history = _SavedSession();
+      final saving = Completer<void>();
+      history.draft.pending = saving;
+      await tester.pumpWidget(
+        _app(_screen(audio, history: history, lines: _script.take(2).toList())),
+      );
+      await tester.pumpAndSettle();
+      expect(rolePlayInteractions.active, isFalse);
+      await tester.ensureVisible(find.text(_l10n.rolePlayStart));
+      await tester.pumpAndSettle();
+      await _tap(tester, _l10n.rolePlayStart);
+      expect(rolePlayInteractions.active, isTrue);
+      await tester.tap(find.byTooltip(_l10n.rolePlayPause));
+      await tester.pumpAndSettle();
+      expect(rolePlayInteractions.active, isTrue);
+      await _tap(tester, _l10n.continueLabel);
+      audio.sessions.last(_script.first, true);
+      await tester.pumpAndSettle();
+      expect(audio.activity.spoken, 4);
+      expect(rolePlayInteractions.active, isTrue);
+      audio.lineEndings.single.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text(_l10n.rolePlaySaving), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, _l10n.rolePlayFinish),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(rolePlayInteractions.active, isTrue);
+      saving.complete();
+      await tester.pumpAndSettle();
+      expect(rolePlayInteractions.active, isFalse);
+      expect(find.text(_l10n.rolePlayReview), findsOneWidget);
+    },
+  );
+
+  testWidgets('failed save can be retried without practising twice', (
+    tester,
+  ) async {
+    final audio = _DialogueAudio();
+    final history = _SavedSession();
+    history.draft.failOnce = true;
+    await tester.pumpWidget(
+      _app(_screen(audio, history: history, lines: _script.take(2).toList())),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(_l10n.rolePlayStart));
+    await tester.pumpAndSettle();
+    await _tap(tester, _l10n.rolePlayStart);
+    audio.sessions.last(_script.first, true);
+    await tester.pumpAndSettle();
+    audio.lineEndings.single.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.rolePlaySaveError), findsOneWidget);
+    await _tap(tester, _l10n.rolePlayTryAgain);
+    expect(find.text(_l10n.rolePlayReview), findsOneWidget);
+    expect(audio.sessions, hasLength(1));
+    expect(audio.activity.spoken, 4);
+  });
+
+  testWidgets('leaving a session releases the goal deferral', (tester) async {
+    final audio = _DialogueAudio();
+    await tester.pumpWidget(_app(_screen(audio)));
+    await _tap(tester, _l10n.rolePlayStart);
+    expect(rolePlayInteractions.active, isTrue);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(rolePlayInteractions.active, isFalse);
+  });
+
+  for (final enabled in [true, false]) {
+    testWidgets(
+      'completed practice saves and reopens history only when enabled ($enabled)',
+      (tester) async {
+        final audio = _DialogueAudio();
+        final history = _SavedSession();
+        Widget screen() => _app(
+          _screen(audio, history: history, lines: _script.take(2).toList()),
+        );
+        await tester.pumpWidget(screen());
+        await tester.pumpAndSettle();
+        if (!enabled) await _tap(tester, _l10n.rolePlaySave);
+        await tester.ensureVisible(find.text(_l10n.rolePlayStart));
+        await tester.pumpAndSettle();
+        await _tap(tester, _l10n.rolePlayStart);
+        expect(audio.paths.single, enabled ? '/temporary/0.caf' : null);
+        audio.sessions.single(_script.first, true);
+        await tester.pumpAndSettle();
+        expect(history.draft.result, isNull);
+        audio.lineEndings.single.complete();
+        await tester.pumpAndSettle();
+        expect(
+          find.text(_l10n.rolePlayReview),
+          enabled ? findsOneWidget : findsNothing,
+        );
+        expect(history.draft.result != null, enabled);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(screen());
+        await tester.pumpAndSettle();
+        expect(find.text(_l10n.rolePlayHistory), findsOneWidget);
+        expect(
+          find.text(_l10n.rolePlayEmptyHistory),
+          enabled ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.byIcon(Icons.play_circle_fill_rounded),
+          enabled ? findsOneWidget : findsNothing,
+        );
+        expect(audio.sessions, hasLength(1));
+      },
+    );
+  }
 
   for (final role in [0, 1]) {
     testWidgets('speaker $role keeps all five turns after voice grouping', (

@@ -2934,6 +2934,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get rolePlaySecondRole => 'Falar em segundo';
 
   @override
+  String get rolePlaySave => 'Salvar esta gravação neste dispositivo';
+
+  @override
+  String get rolePlayHistory => 'Histórico de diálogos';
+
+  @override
+  String get rolePlayEmptyHistory =>
+      'Ainda não há gravações salvas para esta aula.';
+
+  @override
+  String get rolePlaySaving => 'Salvando gravação…';
+
+  @override
+  String get rolePlaySaveError => 'Não foi possível salvar a gravação.';
+
+  @override
+  String get rolePlayReview => 'Ouvir gravação';
+
+  @override
+  String get rolePlayDeleteRecording => 'Excluir esta gravação?';
+
+  @override
   String get rolePlayStart => 'Começar a interpretação';
 
   @override

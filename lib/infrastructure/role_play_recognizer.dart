@@ -38,6 +38,7 @@ class RolePlayRecognizer {
 
   Future<void> listen({
     required String locale,
+    String? recordingPath,
     required void Function(String transcript, bool isFinal) onResult,
     required void Function(String? error) onEnd,
     required void Function(bool active) onCapture,
@@ -63,6 +64,7 @@ class RolePlayRecognizer {
       await _channel.invokeMethod<void>('start', {
         'attempt': attempt,
         'locale': locale,
+        'recordingPath': ?recordingPath,
       });
       if (_attempt != attempt || _finishing) return;
       // iOS acknowledges start after the audio engine is running. Android

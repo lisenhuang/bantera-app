@@ -9,6 +9,25 @@ import '../infrastructure/transcription_locale_option.dart';
 /// Recording/assessment can finish before presenting a global achievement.
 final practiceInteractionBusy = ValueNotifier(false);
 
+// Quick Practice can rebuild underneath a pushed route and clear its own
+// busy flag. Each role-play or review owns an independent deferral.
+final rolePlayInteractions = RolePlayInteractions();
+
+class RolePlayInteractions extends ChangeNotifier {
+  int _count = 0;
+  bool get active => _count > 0;
+
+  VoidCallback begin() {
+    if (++_count == 1) notifyListeners();
+    var released = false;
+    return () {
+      if (released) return;
+      released = true;
+      if (--_count == 0) notifyListeners();
+    };
+  }
+}
+
 class DailyGoalCelebration {
   DailyGoalCelebration({required this.file, DateTime Function()? now})
     : now = now ?? DateTime.now;

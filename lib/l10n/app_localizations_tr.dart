@@ -2863,6 +2863,27 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rolePlaySecondRole => 'İkinci sen konuş';
 
   @override
+  String get rolePlaySave => 'Bu kaydı bu cihaza kaydet';
+
+  @override
+  String get rolePlayHistory => 'Rol yapma geçmişi';
+
+  @override
+  String get rolePlayEmptyHistory => 'Bu ders için henüz kayıt yok.';
+
+  @override
+  String get rolePlaySaving => 'Kayıt saklanıyor…';
+
+  @override
+  String get rolePlaySaveError => 'Kayıt kaydedilemedi.';
+
+  @override
+  String get rolePlayReview => 'Kaydı dinle';
+
+  @override
+  String get rolePlayDeleteRecording => 'Bu kayıt silinsin mi?';
+
+  @override
   String get rolePlayStart => 'Rol yapmaya başla';
 
   @override

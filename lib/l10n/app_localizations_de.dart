@@ -2940,6 +2940,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get rolePlaySecondRole => 'Als Zweites sprechen';
 
   @override
+  String get rolePlaySave => 'Diese Aufnahme auf diesem Gerät speichern';
+
+  @override
+  String get rolePlayHistory => 'Rollenspielverlauf';
+
+  @override
+  String get rolePlayEmptyHistory =>
+      'Für diese Lektion sind noch keine Aufnahmen gespeichert.';
+
+  @override
+  String get rolePlaySaving => 'Aufnahme wird gespeichert…';
+
+  @override
+  String get rolePlaySaveError => 'Aufnahme konnte nicht gespeichert werden.';
+
+  @override
+  String get rolePlayReview => 'Aufnahme anhören';
+
+  @override
+  String get rolePlayDeleteRecording => 'Diese Aufnahme löschen?';
+
+  @override
   String get rolePlayStart => 'Rollenspiel starten';
 
   @override

@@ -2940,6 +2940,28 @@ class AppLocalizationsIt extends AppLocalizations {
   String get rolePlaySecondRole => 'Parla per secondo';
 
   @override
+  String get rolePlaySave => 'Salva questa registrazione sul dispositivo';
+
+  @override
+  String get rolePlayHistory => 'Cronologia dei giochi di ruolo';
+
+  @override
+  String get rolePlayEmptyHistory =>
+      'Non ci sono ancora registrazioni salvate per questa lezione.';
+
+  @override
+  String get rolePlaySaving => 'Salvataggio della registrazione…';
+
+  @override
+  String get rolePlaySaveError => 'Impossibile salvare la registrazione.';
+
+  @override
+  String get rolePlayReview => 'Riascolta la registrazione';
+
+  @override
+  String get rolePlayDeleteRecording => 'Eliminare questa registrazione?';
+
+  @override
   String get rolePlayStart => 'Inizia il gioco di ruolo';
 
   @override

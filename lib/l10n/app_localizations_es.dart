@@ -2938,6 +2938,28 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rolePlaySecondRole => 'Hablar en segundo lugar';
 
   @override
+  String get rolePlaySave => 'Guardar esta grabación en este dispositivo';
+
+  @override
+  String get rolePlayHistory => 'Historial de juegos de rol';
+
+  @override
+  String get rolePlayEmptyHistory =>
+      'Aún no hay grabaciones guardadas para esta lección.';
+
+  @override
+  String get rolePlaySaving => 'Guardando grabación…';
+
+  @override
+  String get rolePlaySaveError => 'No se pudo guardar la grabación.';
+
+  @override
+  String get rolePlayReview => 'Escuchar grabación';
+
+  @override
+  String get rolePlayDeleteRecording => '¿Eliminar esta grabación?';
+
+  @override
   String get rolePlayStart => 'Empezar el juego de roles';
 
   @override

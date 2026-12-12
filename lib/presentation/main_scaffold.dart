@@ -65,6 +65,7 @@ class _MainScaffoldState extends State<MainScaffold> with RouteAware {
     WordActivityNotifier.instance.addListener(_schedulePracticeReview);
     WordActivityNotifier.instance.retain();
     practiceInteractionBusy.addListener(_schedulePracticeReview);
+    rolePlayInteractions.addListener(_schedulePracticeReview);
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
     AppResumeNotifier.instance.addListener(_onResume);
     GoalReminderService.instance.profileRequested.addListener(_openGoalProfile);
@@ -179,11 +180,17 @@ class _MainScaffoldState extends State<MainScaffold> with RouteAware {
       !AiCallbackNotifier.instance.aiActive &&
       !AiCallbackNotifier.instance.ringing &&
       !practiceInteractionBusy.value &&
+      !rolePlayInteractions.active &&
       practiceReviewRouteObserver.top is PageRoute;
 
   void _schedulePracticeReview() {
     // Continuous word updates must not keep postponing an achieved goal.
     // The root dialog can appear over any pushed learning/settings page.
+    if (rolePlayInteractions.active) {
+      _reviewTimer?.cancel();
+      _reviewTimer = null;
+      return;
+    }
     if (_reviewTimer?.isActive ?? false) return;
     _reviewTimer = Timer(const Duration(milliseconds: 150), _celebrateGoal);
   }
@@ -199,7 +206,7 @@ class _MainScaffoldState extends State<MainScaffold> with RouteAware {
     final goal = activity.dailyGoal;
     final today = activity.summaryFor(language).today;
     final complete = DailyGoalCelebration.reached(goal, today);
-    if (complete && !_canRequestReview) {
+    if (complete && !_canRequestReview && !rolePlayInteractions.active) {
       _reviewTimer = Timer(const Duration(seconds: 2), _celebrateGoal);
     }
     bool current() =>
@@ -236,6 +243,7 @@ class _MainScaffoldState extends State<MainScaffold> with RouteAware {
     WordActivityNotifier.instance.removeListener(_schedulePracticeReview);
     WordActivityNotifier.instance.release();
     practiceInteractionBusy.removeListener(_schedulePracticeReview);
+    rolePlayInteractions.removeListener(_schedulePracticeReview);
     practiceReviewRouteObserver.unsubscribe(this);
     _groupsSub?.cancel();
     _dmsSub?.cancel();

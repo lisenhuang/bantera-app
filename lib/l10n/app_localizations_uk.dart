@@ -2936,6 +2936,28 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rolePlaySecondRole => 'Говорити другим';
 
   @override
+  String get rolePlaySave => 'Зберегти цей запис на пристрої';
+
+  @override
+  String get rolePlayHistory => 'Історія рольових діалогів';
+
+  @override
+  String get rolePlayEmptyHistory =>
+      'Для цього уроку ще немає збережених записів.';
+
+  @override
+  String get rolePlaySaving => 'Збереження запису…';
+
+  @override
+  String get rolePlaySaveError => 'Не вдалося зберегти запис.';
+
+  @override
+  String get rolePlayReview => 'Прослухати запис';
+
+  @override
+  String get rolePlayDeleteRecording => 'Видалити цей запис?';
+
+  @override
   String get rolePlayStart => 'Почати рольову гру';
 
   @override

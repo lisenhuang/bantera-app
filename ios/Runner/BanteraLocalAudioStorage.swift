@@ -16,6 +16,12 @@ final class BanteraLocalAudioStorage {
           do {
             let value: Any
             switch call.method {
+            case "excludeFromBackup":
+              var folder = URL(fileURLWithPath: input, isDirectory: true)
+              var values = URLResourceValues()
+              values.isExcludedFromBackup = true
+              try folder.setResourceValues(values)
+              value = true
             case "compress":
               guard let output = args["output"] else { throw CodecError.invalid }
               try LocalAudioCodec.compress(URL(fileURLWithPath: input), to: URL(fileURLWithPath: output))

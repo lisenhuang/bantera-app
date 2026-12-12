@@ -5156,6 +5156,48 @@ abstract class AppLocalizations {
   /// **'Speak second'**
   String get rolePlaySecondRole;
 
+  /// No description provided for @rolePlaySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this recording on this device'**
+  String get rolePlaySave;
+
+  /// No description provided for @rolePlayHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Role-play history'**
+  String get rolePlayHistory;
+
+  /// No description provided for @rolePlayEmptyHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No recordings saved for this lesson yet.'**
+  String get rolePlayEmptyHistory;
+
+  /// No description provided for @rolePlaySaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving recording…'**
+  String get rolePlaySaving;
+
+  /// No description provided for @rolePlaySaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the recording.'**
+  String get rolePlaySaveError;
+
+  /// No description provided for @rolePlayReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review recording'**
+  String get rolePlayReview;
+
+  /// No description provided for @rolePlayDeleteRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this recording?'**
+  String get rolePlayDeleteRecording;
+
   /// No description provided for @rolePlayStart.
   ///
   /// In en, this message translates to:

@@ -2715,6 +2715,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rolePlaySecondRole => '我后说';
 
   @override
+  String get rolePlaySave => '在此设备上保存本次录音';
+
+  @override
+  String get rolePlayHistory => '角色扮演历史';
+
+  @override
+  String get rolePlayEmptyHistory => '这节课还没有保存的录音。';
+
+  @override
+  String get rolePlaySaving => '正在保存录音…';
+
+  @override
+  String get rolePlaySaveError => '录音保存失败。';
+
+  @override
+  String get rolePlayReview => '回听录音';
+
+  @override
+  String get rolePlayDeleteRecording => '删除这条录音？';
+
+  @override
   String get rolePlayStart => '开始角色扮演';
 
   @override
@@ -5492,6 +5513,27 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rolePlaySecondRole => '我後說';
+
+  @override
+  String get rolePlaySave => '在此裝置上儲存本次錄音';
+
+  @override
+  String get rolePlayHistory => '角色扮演記錄';
+
+  @override
+  String get rolePlayEmptyHistory => '這堂課尚無已儲存的錄音。';
+
+  @override
+  String get rolePlaySaving => '正在儲存錄音…';
+
+  @override
+  String get rolePlaySaveError => '無法儲存錄音。';
+
+  @override
+  String get rolePlayReview => '重聽錄音';
+
+  @override
+  String get rolePlayDeleteRecording => '刪除此錄音？';
 
   @override
   String get rolePlayStart => '開始角色扮演';

@@ -127,6 +127,10 @@ class _LessonRolePlayScreenState extends State<LessonRolePlayScreen> {
           : 'en',
       listen: recognizer.listen,
       cancelListening: recognizer.cancel,
+      history: playback.historyFor(
+        WordActivityNotifier.instance.accountId,
+        widget.media.id,
+      ),
       detectTurns: playback.detectTurns,
       playCue: playback.play,
       stopPlayback: playback.stop,

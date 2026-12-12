@@ -2837,6 +2837,28 @@ class AppLocalizationsTh extends AppLocalizations {
   String get rolePlaySecondRole => 'พูดเป็นคนที่สอง';
 
   @override
+  String get rolePlaySave => 'บันทึกเสียงนี้ไว้ในอุปกรณ์นี้';
+
+  @override
+  String get rolePlayHistory => 'ประวัติการสวมบทบาท';
+
+  @override
+  String get rolePlayEmptyHistory =>
+      'ยังไม่มีเสียงที่บันทึกไว้สำหรับบทเรียนนี้';
+
+  @override
+  String get rolePlaySaving => 'กำลังบันทึกเสียงลงในอุปกรณ์…';
+
+  @override
+  String get rolePlaySaveError => 'ไม่สามารถบันทึกเสียงลงในอุปกรณ์ได้';
+
+  @override
+  String get rolePlayReview => 'ฟังเสียงที่บันทึกไว้';
+
+  @override
+  String get rolePlayDeleteRecording => 'ลบเสียงที่บันทึกนี้ไหม';
+
+  @override
   String get rolePlayStart => 'เริ่มสวมบทบาท';
 
   @override
