@@ -634,7 +634,7 @@ abstract class AppLocalizations {
   /// No description provided for @longerDialogues.
   ///
   /// In en, this message translates to:
-  /// **'Longer dialogues'**
+  /// **'Long dialogues'**
   String get longerDialogues;
 
   /// No description provided for @navDiscover.
@@ -5108,6 +5108,24 @@ abstract class AppLocalizations {
   /// **'Checking your vocabulary…'**
   String get aiCheckingVocabulary;
 
+  /// No description provided for @rolePlayPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get rolePlayPause;
+
+  /// No description provided for @rolePlayAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust speaker turns'**
+  String get rolePlayAdjust;
+
+  /// No description provided for @rolePlayAdjustHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick each line where a new speaker starts.'**
+  String get rolePlayAdjustHint;
+
   /// No description provided for @rolePlayTitle.
   ///
   /// In en, this message translates to:
@@ -5171,13 +5189,25 @@ abstract class AppLocalizations {
   /// No description provided for @rolePlayMatchGoal.
   ///
   /// In en, this message translates to:
-  /// **'Match at least {percent}% of the line to continue.'**
+  /// **'Read the whole line and match at least {percent}%.'**
   String rolePlayMatchGoal(int percent);
+
+  /// No description provided for @rolePlaySkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get rolePlaySkip;
+
+  /// No description provided for @rolePlaySkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get rolePlaySkipped;
 
   /// No description provided for @rolePlayListening.
   ///
   /// In en, this message translates to:
-  /// **'Listening…'**
+  /// **'Mic on · Speak now'**
   String get rolePlayListening;
 
   /// No description provided for @rolePlayGettingReady.
@@ -5197,6 +5227,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try the line again.'**
   String get rolePlayRetryLine;
+
+  /// No description provided for @rolePlayCongratulations.
+  ///
+  /// In en, this message translates to:
+  /// **'Congratulations!'**
+  String get rolePlayCongratulations;
 
   /// No description provided for @rolePlayComplete.
   ///

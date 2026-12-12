@@ -1565,10 +1565,15 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
 
       final route = MaterialPageRoute<void>(
         builder: (_) => PracticeRolePlayScreen(
+          activity: WordActivityNotifier.instance,
           dialogue: dialogue,
           locale: _sourceLocaleIdentifier,
           listen: recognizer.listen,
           cancelListening: recognizer.cancel,
+          positions: audio.onPositionChanged.where(
+            (_) => audio.state == PlayerState.playing,
+          ),
+          detectTurns: playback.detectTurns,
           playCue: playback.play,
           stopPlayback: playback.stop,
         ),

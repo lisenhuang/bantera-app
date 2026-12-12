@@ -32,6 +32,7 @@ class RolePlayRecognizer {
   Timer? _pauseTimer;
   void Function(String, bool)? _onResult;
   void Function(String?)? _onEnd;
+  void Function(bool)? _onCapture;
   String? _lastTranscript;
   bool _finishing = false;
 
@@ -39,6 +40,7 @@ class RolePlayRecognizer {
     required String locale,
     required void Function(String transcript, bool isFinal) onResult,
     required void Function(String? error) onEnd,
+    required void Function(bool active) onCapture,
   }) async {
     final previous = cancel();
     final attempt = ++_nextAttempt;
@@ -56,12 +58,16 @@ class RolePlayRecognizer {
 
       _onResult = onResult;
       _onEnd = onEnd;
+      _onCapture = onCapture;
       _nativeAttempt = attempt;
       await _channel.invokeMethod<void>('start', {
         'attempt': attempt,
         'locale': locale,
       });
       if (_attempt != attempt || _finishing) return;
+      // iOS acknowledges start after the audio engine is running. Android
+      // signals readiness separately via RecognitionListener.
+      if (defaultTargetPlatform == TargetPlatform.iOS) onCapture(true);
       _turnTimer = Timer(_maxTurn, () => unawaited(_finish(attempt)));
     } on PlatformException catch (error) {
       if (_attempt != attempt) return;
@@ -107,7 +113,9 @@ class RolePlayRecognizer {
     final attempt = args?['attempt'] as int?;
     if (attempt == null || attempt != _nativeAttempt) return;
 
-    if (message.method == 'result') {
+    if (message.method == 'capture') {
+      if (!_finishing) _onCapture?.call(args?['active'] == true);
+    } else if (message.method == 'result') {
       final text = args?['transcript'] as String? ?? '';
       final isFinal = args?['isFinal'] == true;
       if (!isFinal &&
@@ -130,6 +138,7 @@ class RolePlayRecognizer {
   Future<void> _finish(int attempt) async {
     if (_nativeAttempt != attempt || _finishing) return;
     _finishing = true;
+    _onCapture?.call(false);
     _turnTimer?.cancel();
     _pauseTimer?.cancel();
     try {
@@ -167,5 +176,6 @@ class RolePlayRecognizer {
     _finishing = false;
     _onResult = null;
     _onEnd = null;
+    _onCapture = null;
   }
 }

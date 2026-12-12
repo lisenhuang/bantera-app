@@ -1,85 +1,147 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
-import '../models/models.dart';
-import 'practice_answer_matcher.dart';
+import 'package:crypto/crypto.dart';
 
-const int rolePlayPassPercent = 75;
+import '../models/models.dart';
+
+const int rolePlayPassPercent = 70;
 
 class RolePlayDialogue {
-  RolePlayDialogue._(List<Cue> cues) : cues = List.unmodifiable(cues);
+  RolePlayDialogue._(this.cues, this.timings, {this.adjustable = false});
 
   final List<Cue> cues;
-
-  // Saved long cues have no speaker metadata. The roles represent alternating
-  // turns through the existing script, starting with either the first or second cue.
+  final List<WordTiming> timings;
+  final bool adjustable;
   int roleForCue(int index) => index % 2;
 
   static final _speakableText = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
+  // Verified changes on legacy recordings where both tracks contain
+  // sentence fragments. Never reuse these times after a transcript edit.
+  static const _verifiedTracks = {
+    '455a1d2e-44e7-4284-bce6-35f1f8564db9': (
+      digest:
+          '6afbf3d256201e2b68803c7585238f408273f761bc3673dd85a1953985d390c8',
+      starts: {0, 5750, 12150, 17850, 23450, 28450, 34050, 39450, 44850, 49750},
+    ),
+    'af372747-2d8d-4fb9-aa0a-fcd95c04e513': (
+      digest:
+          'c43927815b573391a4e72c5d6ffb7539bf5c87f4417aa18b6227a12323e029e5',
+      starts: {
+        0,
+        8150,
+        17950,
+        28150,
+        37950,
+        47350,
+        59350,
+        69550,
+        78350,
+        89250,
+        101150,
+        108650,
+        121750,
+        130050,
+        138850,
+        149350,
+        161550,
+        170250,
+        182450,
+        190550,
+        202150,
+        211450,
+        222650,
+        230850,
+      },
+    ),
+  };
+
   static RolePlayDialogue? fromMedia(MediaItem media) {
-    final hasMedia =
-        (media.videoUrl?.trim().isNotEmpty ?? false) ||
-        (media.localVideoPath?.trim().isNotEmpty ?? false);
-    // Older Practice History entries from Create used a localized upload label
-    // even for generated audio. The backend only stores dialogue lines for
-    // generated practice audio, so those entries can still use their long cues.
-    final hasDialogueSource =
-        media.transcriptionSource.trim().toLowerCase() == 'ai generated' ||
-        (media.dialogueLines?.isNotEmpty ?? false);
     if (!media.isAudioOnly ||
-        !hasDialogueSource ||
-        !hasMedia ||
-        media.cues.length < 2) {
+        (media.videoUrl?.trim().isEmpty ?? true) &&
+            (media.localVideoPath?.trim().isEmpty ?? true) ||
+        media.transcriptionSource.trim().toLowerCase() != 'ai generated' &&
+            (media.dialogueLines?.isEmpty ?? true)) {
       return null;
     }
-    var previousStartTimeMs = -1;
-    for (final cue in media.cues) {
-      if (cue.startTimeMs <= previousStartTimeMs ||
+    final cues = media.cues
+        .where((c) => c.originalText.trim().isNotEmpty)
+        .toList();
+    if (cues.length < 2) return null;
+    var previous = -1;
+    for (final cue in cues) {
+      if (cue.startTimeMs <= previous ||
           cue.endTimeMs <= cue.startTimeMs ||
           !_speakableText.hasMatch(cue.originalText)) {
         return null;
       }
-      previousStartTimeMs = cue.startTimeMs;
+      previous = cue.startTimeMs;
     }
-    return RolePlayDialogue._(media.cues);
-  }
-}
-
-int rolePlayMatchPercent(String transcript, String target, String locale) {
-  final languageTag = locale.trim().replaceAll('_', '-');
-  var expected = PracticeAnswerMatcher.normalisedUnits(target, languageTag);
-  final stripFillers = expected.isNotEmpty;
-  if (!stripFillers) {
-    // A cue can consist of a spoken interjection such as "Hmm."
-    expected = PracticeAnswerMatcher.normalisedUnits(
-      target,
-      languageTag,
-      stripEnglishFillers: false,
+    final source = RolePlayDialogue._(
+      List.unmodifiable(cues),
+      media.wordTiming ?? const [],
+      adjustable: cues.length > 2,
     );
-  }
-  final heard = PracticeAnswerMatcher.normalisedUnits(
-    transcript,
-    languageTag,
-    stripEnglishFillers: stripFillers,
-  );
-  if (expected.isEmpty ||
-      heard.isEmpty ||
-      heard.length >= 2 * expected.length) {
-    return 0;
+    final verified = _verifiedTracks[media.id];
+    if (verified != null) {
+      final track = [
+        for (final c in media.cues)
+          [c.startTimeMs, c.endTimeMs, c.originalText],
+      ];
+      if (sha256.convert(utf8.encode(jsonEncode(track))).toString() ==
+          verified.digest) {
+        return source.group(verified.starts);
+      }
+    }
+    final lines = media.dialogueLines
+        ?.where((line) => line.trim().isNotEmpty)
+        .toList();
+    if (lines == null || lines.isEmpty || lines.length >= cues.length) {
+      return source;
+    }
+    // Trust the script only if it accounts for every subtitle in order.
+    String compact(String s) => s.replaceAll(RegExp(r'\s+'), '');
+    final starts = <int>{};
+    var index = 0;
+    for (final line in lines) {
+      if (index == cues.length) return source;
+      starts.add(cues[index].startTimeMs);
+      final target = compact(line);
+      var offset = 0;
+      while (offset < target.length && index < cues.length) {
+        final fragment = compact(cues[index++].originalText);
+        if (!target.startsWith(fragment, offset)) return source;
+        offset += fragment.length;
+      }
+      if (offset != target.length) return source;
+    }
+    if (index != cues.length) return source;
+    return starts.length < 2 ? null : source.group(starts, lines: lines);
   }
 
-  // Word error rate (graphemes for scripts handled without spaces). Count each
-  // insertion, deletion or replacement once using a rolling edit-distance row.
-  var previous = List.generate(expected.length + 1, (index) => index);
-  var current = List.filled(expected.length + 1, 0);
-  for (var i = 0; i < heard.length; i++) {
-    current[0] = i + 1;
-    for (var j = 0; j < expected.length; j++) {
-      current[j + 1] = heard[i] == expected[j]
-          ? previous[j]
-          : 1 + math.min(previous[j], math.min(previous[j + 1], current[j]));
+  RolePlayDialogue group(Set<int> starts, {List<String>? lines}) {
+    final turns = <Cue>[];
+    var first = 0;
+    for (var i = 1; i <= cues.length; i++) {
+      if (i < cues.length && !starts.contains(cues[i].startTimeMs)) continue;
+      final start = cues[first];
+      final end = cues[i - 1].endTimeMs;
+      turns.add(
+        Cue(
+          id: start.id,
+          startTimeMs: start.startTimeMs,
+          endTimeMs: i == cues.length
+              ? end
+              : math.min(end, cues[i].startTimeMs),
+          originalText:
+              lines?[turns.length] ??
+              cues.getRange(first, i).map((c) => c.originalText).join('\n'),
+          translatedText: '',
+        ),
+      );
+      first = i;
     }
-    (previous, current) = (current, previous);
+    return RolePlayDialogue._(List.unmodifiable(turns), timings);
   }
-  return math.max(0, expected.length - previous.last) * 100 ~/ expected.length;
 }

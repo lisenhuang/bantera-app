@@ -66,6 +66,46 @@ Widget page(
 );
 
 void main() {
+  testWidgets(
+    'Role-play is the primary dialogue action and Shadowing opens practice',
+    (tester) async {
+      final media = MediaItem.fromJson(
+        lesson().toJson()..['videoUrl'] = 'https://example.com/audio',
+      );
+      var shadowing = 0;
+      await tester.pumpWidget(page(media, onPractice: () => shadowing++));
+      await tester.pumpAndSettle();
+      final role = find.text('Role-play');
+      final shadow = find.text('Shadowing');
+      await tester.ensureVisible(shadow);
+      expect(
+        tester.getTopLeft(role).dy,
+        lessThan(tester.getTopLeft(shadow).dy),
+      );
+      expect(find.text('Start Practice'), findsNothing);
+      await tester.tap(shadow);
+      expect(shadowing, 1);
+      await tester.pumpWidget(
+        page(media, onPractice: () => shadowing++, transcribing: true),
+      );
+      expect(
+        tester
+            .widget<ButtonStyleButton>(
+              find.byKey(const Key('lesson-role-play')),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<ButtonStyleButton>(
+              find.byKey(const Key('lesson-shadowing')),
+            )
+            .onPressed,
+        isNull,
+      );
+    },
+  );
   test('Saved lesson retains level and accent for practice', () {
     final restored = MediaItem.fromJson(lesson().toJson());
     expect(restored.level, AudioLevel.beginner);

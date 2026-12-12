@@ -292,7 +292,7 @@ void main() {
       expect(find.text('Tap or hold to answer'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('practice-more-menu')));
       await tester.pumpAndSettle();
-      expect(find.text('Longer dialogues'), findsNothing);
+      expect(find.text('Long dialogues'), findsNothing);
       expect(find.text('Translation language'), findsNothing);
       await tester.tapAt(const Offset(20, 300));
       await tester.pumpAndSettle();
@@ -614,9 +614,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('¿Dónde está la estación?'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('practice-more-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Longer dialogues'));
+      final dialogues = find.byKey(const ValueKey('practice-long-dialogues'));
+      expect(find.text('Long dialogues'), findsOneWidget);
+      expect(
+        tester.getCenter(dialogues).dx,
+        greaterThan(tester.getCenter(find.text('Bantera')).dx),
+      );
+      await tester.tap(dialogues);
       await tester.pumpAndSettle();
       expect(find.byType(DiscoverScreen), findsOneWidget);
       expect(find.byType(BackButton), findsOneWidget);

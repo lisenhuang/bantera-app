@@ -279,7 +279,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get closeLabel => 'Kapat';
 
   @override
-  String get longerDialogues => 'Daha uzun diyaloglar';
+  String get longerDialogues => 'Uzun diyaloglar';
 
   @override
   String get navDiscover => 'Diyaloglar';
@@ -2838,6 +2838,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get aiCheckingVocabulary => 'Kelime listeniz kontrol ediliyor…';
 
   @override
+  String get rolePlayPause => 'Duraklat';
+
+  @override
+  String get rolePlayAdjust => 'Konuşma sırasını ayarla';
+
+  @override
+  String get rolePlayAdjustHint => 'Konuşmacının değiştiği satırları işaretle.';
+
+  @override
   String get rolePlayTitle => 'Rol yapma';
 
   @override
@@ -2874,11 +2883,17 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Devam etmek için söylediklerin replikle en az %$percent eşleşmeli.';
+    return 'Repliğin tamamını en az %$percent eşleşmeyle oku.';
   }
 
   @override
-  String get rolePlayListening => 'Dinleniyor…';
+  String get rolePlaySkip => 'Atla';
+
+  @override
+  String get rolePlaySkipped => 'Atlandı';
+
+  @override
+  String get rolePlayListening => 'Mikrofon açık · Şimdi konuşun';
 
   @override
   String get rolePlayGettingReady => 'Hazırlanıyor…';
@@ -2888,6 +2903,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rolePlayRetryLine => 'Repliği tekrar söyle.';
+
+  @override
+  String get rolePlayCongratulations => 'Tebrikler!';
 
   @override
   String get rolePlayComplete => 'Diyalog tamamlandı';

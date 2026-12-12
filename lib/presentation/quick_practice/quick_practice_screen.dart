@@ -1611,16 +1611,34 @@ class _QuickPracticeScreenState extends State<QuickPracticeScreen>
     }
   }
 
+  bool _openingDialogues = false;
+  bool get _canOpenDialogues =>
+      widget.active &&
+      !_isMaori &&
+      !_recording &&
+      !_busy &&
+      !_confirmingNext &&
+      !_callActive;
+
   Future<void> _openLongerDialogues() async {
-    if (_recording || _busy || _confirmingNext) return;
-    await _stopAudio();
-    if (!mounted) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/practice/dialogues'),
-        builder: (_) => const DiscoverScreen(),
-      ),
-    );
+    if (_openingDialogues || !_canOpenDialogues) return;
+    setState(() => _openingDialogues = true);
+    try {
+      await _stopAudio();
+      if (!mounted ||
+          !_canOpenDialogues ||
+          ModalRoute.of(context)?.isCurrent == false) {
+        return;
+      }
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/practice/dialogues'),
+          builder: (_) => const DiscoverScreen(),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _openingDialogues = false);
+    }
   }
 
   Future<void> _selectLevel(String selected) async {
@@ -1932,6 +1950,8 @@ class _QuickPracticeScreenState extends State<QuickPracticeScreen>
       'C1',
       'C2',
     ].contains(level);
+    final showPronunciation =
+        showLevel && supportsPracticePronunciation(_exerciseLocale);
     return Scaffold(
       appBar: PracticeHeader(
         learningLocale: _exerciseLocale,
@@ -1971,10 +1991,6 @@ class _QuickPracticeScreenState extends State<QuickPracticeScreen>
             _owner == null || _saving || _recording || _busy || _confirmingNext
             ? null
             : _openSavedPractice,
-        showLongerDialogues: !_isMaori,
-        onLongerDialogues: _isMaori || _recording || _busy || _confirmingNext
-            ? null
-            : _openLongerDialogues,
         showAdminDelete: AuthSessionNotifier.instance.session?.isAdmin == true,
         onAdminDelete:
             exercise != null &&
@@ -2056,48 +2072,77 @@ class _QuickPracticeScreenState extends State<QuickPracticeScreen>
           : null,
       body: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+          padding: EdgeInsets.fromLTRB(24, _isMaori ? 28 : 6, 24, 24),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1280),
               child: PracticeRecordingLayout(
                 pinned: _pinRecordingLayout,
                 children: [
-                  const SizedBox(height: 8),
-                  if (showLevel &&
-                      supportsPracticePronunciation(_exerciseLocale))
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: MergeSemantics(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 48),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  l.practicePronunciation,
-                                  style: theme.textTheme.labelLarge?.copyWith(
-                                    color: c.primary,
+                  if (!_isMaori || showPronunciation)
+                    OverflowBar(
+                      alignment: showPronunciation
+                          ? MainAxisAlignment.spaceBetween
+                          : MainAxisAlignment.end,
+                      spacing: 10,
+                      overflowAlignment: OverflowBarAlignment.end,
+                      overflowDirection: VerticalDirection.up,
+                      children: [
+                        if (showPronunciation)
+                          MergeSemantics(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      l.practicePronunciation,
+                                      style: theme.textTheme.labelLarge
+                                          ?.copyWith(color: c.primary),
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(width: 8),
+                                  Switch.adaptive(
+                                    key: const ValueKey(
+                                      'practice-pronunciation-toggle',
+                                    ),
+                                    value: _pronunciation.enabled,
+                                    activeTrackColor: c.primary,
+                                    onChanged:
+                                        _pronunciation.saving ||
+                                            _recording ||
+                                            _busy
+                                        ? null
+                                        : (_) => _togglePronunciation(),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 8),
-                              Switch.adaptive(
-                                key: const ValueKey(
-                                  'practice-pronunciation-toggle',
-                                ),
-                                value: _pronunciation.enabled,
-                                activeTrackColor: c.primary,
-                                onChanged:
-                                    _pronunciation.saving || _recording || _busy
-                                    ? null
-                                    : (_) => _togglePronunciation(),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
+
+                        if (!_isMaori)
+                          FilledButton.tonalIcon(
+                            key: const ValueKey('practice-long-dialogues'),
+                            onPressed: _canOpenDialogues && !_openingDialogues
+                                ? _openLongerDialogues
+                                : null,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(48, 40),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                              backgroundColor: c.primary.withValues(alpha: .12),
+                              foregroundColor: c.primary,
+                            ),
+                            icon: const Icon(Icons.forum_outlined, size: 19),
+                            label: Text(
+                              l.longerDialogues,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                      ],
                     ),
                   if (supportsPracticePronunciation(_exerciseLocale) &&
                       _pronunciation.enabled &&

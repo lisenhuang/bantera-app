@@ -91,7 +91,7 @@
   "signOutDialogBody": "You will need to sign in again to use your account.",
   "cancel": "Cancel",
   "closeLabel": "Close",
-  "longerDialogues": "Longer dialogues",
+  "longerDialogues": "Long dialogues",
   "navDiscover": "Dialogues",
   "navCreate": "Create",
   "navProfile": "Profile",
@@ -1205,6 +1205,9 @@
   "aiClearConfirmAudioOnly": "Delete all your recordings and AI audio in this chat? Messages, transcripts, images and the summary will stay. Deleted audio cannot be restored.",
   "aiWaitingForReply": "Waiting for AI…",
   "aiCheckingVocabulary": "Checking your vocabulary…",
+  "rolePlayPause": "Pause",
+  "rolePlayAdjust": "Adjust speaker turns",
+  "rolePlayAdjustHint": "Tick each line where a new speaker starts.",
   "rolePlayTitle": "Role-play",
   "rolePlayChooseRole": "Choose your role",
   "rolePlayChooseRoleDescription": "Take turns reading the long cues. Bantera plays the other lines from the dialogue.",
@@ -1232,7 +1235,7 @@
       }
     }
   },
-  "rolePlayMatchGoal": "Match at least {percent}% of the line to continue.",
+  "rolePlayMatchGoal": "Read the whole line and match at least {percent}%.",
   "@rolePlayMatchGoal": {
     "placeholders": {
       "percent": {
@@ -1240,10 +1243,13 @@
       }
     }
   },
-  "rolePlayListening": "Listening…",
+  "rolePlaySkip": "Skip",
+  "rolePlaySkipped": "Skipped",
+  "rolePlayListening": "Mic on · Speak now",
   "rolePlayGettingReady": "Getting ready…",
   "rolePlayTryAgain": "Try again",
   "rolePlayRetryLine": "Try the line again.",
+  "rolePlayCongratulations": "Congratulations!",
   "rolePlayComplete": "Dialogue complete",
   "rolePlayPlaybackError": "Couldn’t play this line.",
   "rolePlayRecognitionError": "Couldn’t recognize speech. Check microphone access and try again.",

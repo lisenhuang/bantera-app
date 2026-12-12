@@ -278,7 +278,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get closeLabel => 'Tutup';
 
   @override
-  String get longerDialogues => 'Dialog lebih panjang';
+  String get longerDialogues => 'Dialog panjang';
 
   @override
   String get navDiscover => 'Dialog';
@@ -2841,6 +2841,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get aiCheckingVocabulary => 'Memeriksa kosakatamu…';
 
   @override
+  String get rolePlayPause => 'Jeda';
+
+  @override
+  String get rolePlayAdjust => 'Atur giliran bicara';
+
+  @override
+  String get rolePlayAdjustHint =>
+      'Centang setiap baris saat pembicara berganti.';
+
+  @override
   String get rolePlayTitle => 'Bermain peran';
 
   @override
@@ -2877,11 +2887,17 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Agar bisa lanjut, ucapanmu harus cocok setidaknya $percent% dengan kalimat ini.';
+    return 'Baca seluruh kalimat dengan kecocokan minimal $percent%.';
   }
 
   @override
-  String get rolePlayListening => 'Mendengarkan…';
+  String get rolePlaySkip => 'Lewati';
+
+  @override
+  String get rolePlaySkipped => 'Dilewati';
+
+  @override
+  String get rolePlayListening => 'Mikrofon aktif · Silakan bicara';
 
   @override
   String get rolePlayGettingReady => 'Bersiap…';
@@ -2891,6 +2907,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get rolePlayRetryLine => 'Ucapkan kalimat ini sekali lagi.';
+
+  @override
+  String get rolePlayCongratulations => 'Selamat!';
 
   @override
   String get rolePlayComplete => 'Dialog selesai';

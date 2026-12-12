@@ -37,13 +37,31 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       });
 
+      final capture = <bool>[];
       await recognizer.listen(
+        onCapture: capture.add,
         locale: 'en-US',
         onResult: (text, _) => transcripts.add(text),
         onEnd: (_) => fail('Cancel should discard late native events.'),
       );
       final attempt = commands.single.arguments['attempt'];
+      Future<void> reportCapture(bool active) async {
+        await messenger.handlePlatformMessage(
+          speechChannel.name,
+          speechChannel.codec.encodeMethodCall(
+            MethodCall('capture', {'attempt': attempt, 'active': active}),
+          ),
+          (_) {},
+        );
+      }
+
+      expect(capture, isEmpty);
+      await reportCapture(true);
+      await reportCapture(false);
+      expect(capture, [true, false]);
       final first = recognizer.cancel();
+      await reportCapture(true);
+      expect(capture, [true, false]);
       var secondFinished = false;
       final second = recognizer.cancel().then((_) => secondFinished = true);
       await messenger.handlePlatformMessage(

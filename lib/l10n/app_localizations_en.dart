@@ -278,7 +278,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get closeLabel => 'Close';
 
   @override
-  String get longerDialogues => 'Longer dialogues';
+  String get longerDialogues => 'Long dialogues';
 
   @override
   String get navDiscover => 'Dialogues';
@@ -2905,6 +2905,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiCheckingVocabulary => 'Checking your vocabulary…';
 
   @override
+  String get rolePlayPause => 'Pause';
+
+  @override
+  String get rolePlayAdjust => 'Adjust speaker turns';
+
+  @override
+  String get rolePlayAdjustHint => 'Tick each line where a new speaker starts.';
+
+  @override
   String get rolePlayTitle => 'Role-play';
 
   @override
@@ -2941,11 +2950,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Match at least $percent% of the line to continue.';
+    return 'Read the whole line and match at least $percent%.';
   }
 
   @override
-  String get rolePlayListening => 'Listening…';
+  String get rolePlaySkip => 'Skip';
+
+  @override
+  String get rolePlaySkipped => 'Skipped';
+
+  @override
+  String get rolePlayListening => 'Mic on · Speak now';
 
   @override
   String get rolePlayGettingReady => 'Getting ready…';
@@ -2955,6 +2970,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rolePlayRetryLine => 'Try the line again.';
+
+  @override
+  String get rolePlayCongratulations => 'Congratulations!';
 
   @override
   String get rolePlayComplete => 'Dialogue complete';

@@ -277,7 +277,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get closeLabel => 'Zamknij';
 
   @override
-  String get longerDialogues => 'Dłuższe dialogi';
+  String get longerDialogues => 'Długie dialogi';
 
   @override
   String get navDiscover => 'Dialogi';
@@ -2926,6 +2926,16 @@ class AppLocalizationsPl extends AppLocalizations {
   String get aiCheckingVocabulary => 'Sprawdzanie Twojego słownictwa…';
 
   @override
+  String get rolePlayPause => 'Pauza';
+
+  @override
+  String get rolePlayAdjust => 'Dostosuj kolejność wypowiedzi';
+
+  @override
+  String get rolePlayAdjustHint =>
+      'Zaznacz każdy wiersz, w którym zmienia się rozmówca.';
+
+  @override
   String get rolePlayTitle => 'Odgrywanie ról';
 
   @override
@@ -2962,11 +2972,17 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Aby przejść dalej, Twoja wypowiedź musi być zgodna z kwestią w co najmniej $percent%.';
+    return 'Przeczytaj całą kwestię z dopasowaniem co najmniej $percent%.';
   }
 
   @override
-  String get rolePlayListening => 'Słucham…';
+  String get rolePlaySkip => 'Pomiń';
+
+  @override
+  String get rolePlaySkipped => 'Pominięto';
+
+  @override
+  String get rolePlayListening => 'Mikrofon włączony · Mów teraz';
 
   @override
   String get rolePlayGettingReady => 'Przygotowywanie…';
@@ -2976,6 +2992,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get rolePlayRetryLine => 'Powiedz tę kwestię jeszcze raz.';
+
+  @override
+  String get rolePlayCongratulations => 'Gratulacje!';
 
   @override
   String get rolePlayComplete => 'Dialog zakończony';

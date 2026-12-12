@@ -267,7 +267,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get closeLabel => '닫기';
 
   @override
-  String get longerDialogues => '더 긴 대화';
+  String get longerDialogues => '긴 대화';
 
   @override
   String get navDiscover => '대화';
@@ -778,7 +778,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 대본에 사용할 수 있는 번역 언어를 찾을 수 없습니다.';
 
   @override
-  String get practicePlayAllTitle => '전체 재생';
+  String get practicePlayAllTitle => '섀도잉';
 
   @override
   String get practicePlayAllDescription => '큐 사이에 멈춤(따라 말하기):';
@@ -2720,6 +2720,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aiCheckingVocabulary => '단어장을 확인하는 중…';
 
   @override
+  String get rolePlayPause => '일시 정지';
+
+  @override
+  String get rolePlayAdjust => '말하는 순서 조정';
+
+  @override
+  String get rolePlayAdjustHint => '화자가 바뀌는 줄에 체크하세요.';
+
+  @override
   String get rolePlayTitle => '역할극';
 
   @override
@@ -2756,11 +2765,17 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return '대사와 $percent% 이상 일치하면 다음으로 넘어갑니다.';
+    return '대사를 끝까지 읽고 $percent% 이상 일치시켜 주세요.';
   }
 
   @override
-  String get rolePlayListening => '듣는 중…';
+  String get rolePlaySkip => '건너뛰기';
+
+  @override
+  String get rolePlaySkipped => '건너뜀';
+
+  @override
+  String get rolePlayListening => '마이크 켜짐 · 지금 말하세요';
 
   @override
   String get rolePlayGettingReady => '준비 중…';
@@ -2770,6 +2785,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rolePlayRetryLine => '이 대사를 다시 말해 보세요.';
+
+  @override
+  String get rolePlayCongratulations => '축하합니다!';
 
   @override
   String get rolePlayComplete => '대화 완료';

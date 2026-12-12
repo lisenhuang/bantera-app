@@ -80,7 +80,7 @@ void main() {
       // Flutter's Ahem test font is wider than the real iOS font.
       final width = Platform.environment['BANTERA_CAPTURE_PRONUNCIATION'] == '1'
           ? 393.0
-          : 500.0;
+          : 620.0;
       tester.view.physicalSize = Size(width, 852);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -142,10 +142,11 @@ void main() {
       final level = find.byKey(const ValueKey('practice-level-menu'));
       final offSize = tester.getSize(toggle);
       expect(tester.getTopLeft(level).dx, 16);
-      expect(tester.getTopRight(toggle).dx, width - 24);
+      final dialogues = find.byKey(const ValueKey('practice-long-dialogues'));
+      expect(tester.getTopRight(dialogues).dx, width - 24);
       expect(
-        tester.getTopLeft(toggle).dx,
-        greaterThan(tester.getTopRight(level).dx),
+        tester.getTopRight(toggle).dx,
+        lessThan(tester.getTopLeft(dialogues).dx),
       );
       expect(
         tester.getTopLeft(toggle).dy,
@@ -218,6 +219,11 @@ void main() {
         greaterThan(tester.getBottomLeft(level).dy),
       );
       expect(tester.getSize(toggle).width, lessThanOrEqualTo(272));
+      expect(tester.getTopRight(dialogues).dx, 320 - 24);
+      expect(
+        tester.getBottomLeft(dialogues).dy,
+        lessThanOrEqualTo(tester.getTopLeft(toggle).dy),
+      );
       await tester.pumpWidget(const SizedBox());
     },
   );

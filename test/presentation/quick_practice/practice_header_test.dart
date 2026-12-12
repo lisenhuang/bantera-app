@@ -27,7 +27,6 @@ void main() {
     double width = 393,
     double scale = 1,
     Locale locale = const Locale('en'),
-    VoidCallback? onDialogues,
     VoidCallback? onTranslation,
     bool showTranslation = false,
     String? learningLocale,
@@ -61,7 +60,6 @@ void main() {
                     onSelected: (_) {},
                   ),
             onSpeedSelected: (_) {},
-            onLongerDialogues: onDialogues ?? () {},
             onSavePractice: () {},
             onSavedPractice: () {},
             onTranslationLanguage: onTranslation,
@@ -140,7 +138,7 @@ void main() {
       tester
           .widgetList<PopupMenuItem<String>>(find.byType(PopupMenuItem<String>))
           .map((x) => x.value),
-      ['save', 'saved', 'dialogues', 'translation'],
+      ['save', 'saved', 'translation'],
     );
     await tester.tap(find.text('Translation language'));
     await tester.pumpAndSettle();
@@ -194,14 +192,12 @@ void main() {
       testWidgets('overflow menu fits $platform dark=$dark at large text', (
         tester,
       ) async {
-        var opened = 0;
         await mount(
           tester,
           width: 320,
           scale: 2,
           dark: dark,
           platform: platform,
-          onDialogues: () => opened++,
         );
         final menu = find.byKey(const ValueKey('practice-more-menu'));
         expect(tester.getSize(menu), const Size(48, 48));
@@ -220,10 +216,10 @@ void main() {
         await tester.tap(menu);
         await tester.pumpAndSettle();
         final item = find.byType(PopupMenuItem<String>);
-        expect(item, findsNWidgets(3));
+        expect(item, findsNWidgets(2));
         expect(
           find.descendant(of: item, matching: find.byType(Icon)),
-          findsNWidgets(3),
+          findsNWidgets(2),
         );
         expect(find.text('Save practice'), findsOneWidget);
         expect(find.text('Saved practice'), findsOneWidget);
@@ -231,13 +227,10 @@ void main() {
           tester
               .widgetList<PopupMenuItem<String>>(item)
               .map((item) => item.value),
-          ['save', 'saved', 'dialogues'],
+          ['save', 'saved'],
         );
-        expect(find.text('Longer dialogues'), findsOneWidget);
+        expect(find.text('Long dialogues'), findsNothing);
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('Longer dialogues'));
-        await tester.pumpAndSettle();
-        expect(opened, 1);
       });
     }
   }

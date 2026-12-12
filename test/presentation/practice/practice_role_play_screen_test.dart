@@ -1,12 +1,16 @@
 import 'dart:async';
 
+import 'package:app/core/word_activity_notifier.dart';
 import 'package:app/domain/models/models.dart';
 import 'package:app/domain/practice/practice_role_play.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/l10n/app_localizations_en.dart';
 import 'package:app/presentation/practice/practice_role_play_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../fixtures/terracotta_dialogue.dart';
 
 const _script = [
   'Please bring your umbrella.',
@@ -16,20 +20,59 @@ const _script = [
 ];
 final _l10n = AppLocalizationsEn();
 
+class _Activity extends Fake implements WordActivityNotifier {
+  @override
+  String? accountId = 'learner';
+  int spoken = 0;
+  int listened = 0;
+  int syncs = 0;
+  final owners = <String?>{};
+  final languages = <String?>{};
+
+  @override
+  Future<void> record({
+    int listened = 0,
+    int spoken = 0,
+    String? ownerId,
+    DateTime? at,
+    String? language,
+    String? speechEventId,
+  }) async {
+    owners.add(ownerId);
+    languages.add(language);
+    if (ownerId != accountId) return;
+    this.spoken += spoken;
+    this.listened += listened;
+  }
+
+  @override
+  Future<void> syncForLeaderboard() async {
+    syncs++;
+  }
+}
+
 class _DialogueAudio {
+  final activity = _Activity();
   final events = <String>[];
   final sessions = <void Function(String, bool)>[];
   final playedCues = <({String id, int? nextCueStartMs})>[];
   final lineEndings = <Completer<void>>[];
   Completer<void>? pendingRelease;
+  bool ready = true;
+  final capture = <void Function(bool)>[];
+  final ends = <void Function(String?)>[];
 
   Future<void> listen({
     required String locale,
     required void Function(String transcript, bool isFinal) onResult,
     required void Function(String? error) onEnd,
+    required void Function(bool active) onCapture,
   }) async {
     events.add('listen $locale');
     sessions.add(onResult);
+    capture.add(onCapture);
+    ends.add(onEnd);
+    if (ready) onCapture(true);
   }
 
   Future<void> cancelListening() async {
@@ -50,13 +93,22 @@ class _DialogueAudio {
   }
 }
 
-PracticeRolePlayScreen _screen(_DialogueAudio audio) {
+PracticeRolePlayScreen _screen(
+  _DialogueAudio audio, {
+  Stream<Duration>? positions,
+  List<String> lines = _script,
+  Future<Set<int>?> Function(List<Cue>)? detectTurns,
+}) {
   final media = MediaItem.fromJson({
     'videoUrl': 'https://example.com/dialogue.m4a',
     'isAudioOnly': true,
     'transcriptionSource': 'AI Generated',
+    'wordTiming': [
+      {'word': 'Please', 'startMs': 100, 'endMs': 350},
+      {'word': 'bring', 'startMs': 400, 'endMs': 700},
+    ],
     'cues': [
-      for (final (index, line) in _script.indexed)
+      for (final (index, line) in lines.indexed)
         {
           'id': '$index',
           'startTimeMs': index * 1500,
@@ -66,8 +118,11 @@ PracticeRolePlayScreen _screen(_DialogueAudio audio) {
     ],
   });
   return PracticeRolePlayScreen(
+    activity: audio.activity,
     dialogue: RolePlayDialogue.fromMedia(media)!,
     locale: 'en-NZ',
+    positions: positions,
+    detectTurns: detectTurns,
     listen: audio.listen,
     cancelListening: audio.cancelListening,
     playCue: audio.playCue,
@@ -75,13 +130,23 @@ PracticeRolePlayScreen _screen(_DialogueAudio audio) {
   );
 }
 
-MaterialApp _app(Widget home, {GlobalKey<NavigatorState>? navigatorKey}) {
+MaterialApp _app(
+  Widget home, {
+  GlobalKey<NavigatorState>? navigatorKey,
+  bool reduceMotion = true,
+}) {
   return MaterialApp(
     navigatorKey: navigatorKey,
     locale: const Locale('en'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
-    home: home,
+    home: MediaQuery(
+      data: MediaQueryData(
+        size: const Size(800, 600),
+        disableAnimations: reduceMotion,
+      ),
+      child: home,
+    ),
   );
 }
 
@@ -90,7 +155,600 @@ Future<void> _tap(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+List<Offset> _positions(WidgetTester tester, String text) {
+  final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+  return [
+    for (var i = 0; i <= text.length; i++)
+      paragraph.getOffsetForCaret(TextPosition(offset: i), Rect.zero),
+  ];
+}
+
+void _checkHighlightMetrics(WidgetTester tester, String text) {
+  final label = tester.widget<Text>(find.text(text));
+  final spans = (label.textSpan! as TextSpan).children!.whereType<TextSpan>();
+  final highlights = spans.where((s) => s.style?.backgroundColor != null);
+  expect(highlights, isNotEmpty);
+  for (final span in highlights) {
+    final style = label.style!.merge(span.style);
+    expect(style.fontWeight, label.style!.fontWeight);
+    expect(style.fontSize, label.style!.fontSize);
+    expect(style.letterSpacing, label.style!.letterSpacing);
+  }
+}
+
 void main() {
+  const question =
+      'Is it the oldest full suit of iron armour they have found there?';
+  const recognized = 'Is the oldest full of iron they have found there';
+
+  testWidgets(
+    'line 5 advances once at 76% even with repeated partial reports',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(
+        _app(_screen(audio, lines: const [question, 'Yes, it is.'])),
+      );
+      await _tap(tester, _l10n.rolePlayStart);
+      final report = audio.sessions.single;
+      report(recognized, false);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(_l10n.rolePlayMatch(76)), findsOneWidget);
+      expect(audio.playedCues, isEmpty);
+      report('$recognized?', false);
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(audio.playedCues.single.id, '1');
+      report(recognized, true);
+      await tester.pumpAndSettle();
+      expect(audio.playedCues, hasLength(1));
+      expect(audio.activity.spoken, 10);
+    },
+  );
+
+  testWidgets(
+    'learner highlights and turn changes keep every character in place',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(402, 874));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(
+        _app(_screen(audio, lines: const [question, 'Yes, it is.'])),
+      );
+      await _tap(tester, _l10n.rolePlayStart);
+      final before = _positions(tester, question);
+      expect(before.last.dy, greaterThan(before.first.dy));
+      for (final partial in [
+        'Is the oldest',
+        'Is the oldest full of iron',
+        recognized,
+      ]) {
+        audio.sessions.single(partial, false);
+        await tester.pump();
+        _checkHighlightMetrics(tester, question);
+        expect(_positions(tester, question), before);
+      }
+      audio.sessions.single(recognized, true);
+      await tester.pumpAndSettle();
+      expect(audio.playedCues.single.id, '1');
+      expect(_positions(tester, question), before);
+    },
+  );
+
+  testWidgets(
+    'credits actual speech once and separates partner audio on replay',
+    (tester) async {
+      final audio = _DialogueAudio();
+      final counts = audio.activity;
+      await tester.pumpWidget(
+        _app(_screen(audio, lines: _script.take(2).toList())),
+      );
+      await _tap(tester, _l10n.rolePlayStart);
+      final result = audio.sessions.single;
+      result('Please', false);
+      result('Please bring that', false);
+      result('Please bring an umbrella', true);
+      result(_script.first, true);
+      await tester.pumpAndSettle();
+      expect(counts.spoken, 4);
+      expect(counts.listened, 0);
+      audio.lineEndings.single.complete();
+      await tester.pumpAndSettle();
+      expect(counts.listened, 4);
+      expect(counts.syncs, 1);
+      expect(counts.owners, {'learner'});
+      expect(counts.languages, {'en-NZ'});
+      expect(find.text(_l10n.rolePlayCongratulations), findsOneWidget);
+      expect(find.text('4'), findsNWidgets(2));
+      await _tap(tester, _l10n.rolePlayReplay);
+      await _tap(tester, _l10n.rolePlayStart);
+      audio.sessions.last(_script.first, true);
+      await tester.pumpAndSettle();
+      await _tap(tester, _l10n.rolePlaySkip);
+      expect(counts.spoken, 8);
+      expect(counts.listened, 4);
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('0'), findsOneWidget);
+      expect(find.text(_l10n.rolePlaySkipped), findsOneWidget);
+    },
+  );
+
+  testWidgets('interrupted partner playback credits only words already heard', (
+    tester,
+  ) async {
+    final audio = _DialogueAudio();
+    final positions = StreamController<Duration>.broadcast();
+    addTearDown(positions.close);
+    await tester.pumpWidget(_app(_screen(audio, positions: positions.stream)));
+    await _tap(tester, _l10n.rolePlaySecondRole);
+    await _tap(tester, _l10n.rolePlayStart);
+    positions.add(const Duration(milliseconds: 420));
+    positions.add(const Duration(milliseconds: 460));
+    await tester.pump();
+    await _tap(tester, _l10n.rolePlaySkip);
+    audio.lineEndings.single.complete();
+    await tester.pumpAndSettle();
+    expect(audio.activity.listened, 1);
+    expect(audio.activity.spoken, 0);
+    audio.activity.accountId = 'someone else';
+    audio.sessions.single(_script[1], true);
+    await tester.pumpAndSettle();
+    expect(audio.activity.spoken, 0);
+  });
+
+  testWidgets('needs both a whole reading and at least seven out of ten', (
+    tester,
+  ) async {
+    final audio = _DialogueAudio();
+    const line = 'A small yellow bird flew over my house this morning.';
+    await tester.pumpWidget(_app(_screen(audio, lines: const [line, 'Yes.'])));
+    await _tap(tester, _l10n.rolePlayStart);
+    expect(find.text(_l10n.rolePlayMatchGoal(70)), findsOneWidget);
+    audio.sessions.first('A small yellow bird flew over', false);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(_l10n.rolePlayMatch(60)), findsOneWidget);
+    expect(audio.playedCues, isEmpty);
+    audio.sessions.first('A small yellow bird flew over my', false);
+    await tester.pump();
+    expect(find.text(_l10n.rolePlayMatch(70)), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 950));
+    expect(audio.playedCues, isEmpty);
+    audio.sessions.first(
+      'A small green bird went under our house this morning',
+      false,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(_l10n.rolePlayMatch(60)), findsOneWidget);
+    expect(audio.playedCues, isEmpty);
+    audio.sessions.first(
+      'A small green bird went over our house this morning',
+      false,
+    );
+    await tester.pump();
+    expect(find.text(_l10n.rolePlayMatch(70)), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 950));
+    expect(audio.playedCues.single.id, '1');
+    expect(audio.activity.spoken, 10);
+  });
+
+  const prefix = 'They found a whole suit of armour near the old clay';
+  const line = '$prefix figures in China.';
+
+  testWidgets('line 3 stays live through a long pause after clay', (
+    tester,
+  ) async {
+    final audio = _DialogueAudio();
+    await tester.pumpWidget(
+      _app(
+        _screen(
+          audio,
+          lines: const ['Hello.', 'Hi.', line, 'That is amazing.'],
+        ),
+      ),
+    );
+    await _tap(tester, _l10n.rolePlayStart);
+    audio.sessions.single('Hello', true);
+    await tester.pumpAndSettle();
+    audio.lineEndings.single.complete();
+    await tester.pumpAndSettle();
+    final first = audio.sessions.last;
+    first(prefix, false);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text(_l10n.rolePlayMatch(78)), findsOneWidget);
+    expect(find.text(_l10n.rolePlayProgress(3, 4)), findsOneWidget);
+    expect(audio.playedCues, hasLength(1));
+    first(prefix, true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(audio.sessions, hasLength(3));
+    expect(find.text(_l10n.rolePlayMatch(78)), findsOneWidget);
+    first(line, true);
+    await tester.pump();
+    expect(audio.playedCues, hasLength(1));
+    audio.sessions.last('figures in China', true);
+    await tester.pumpAndSettle();
+    expect(audio.playedCues.map((p) => p.id), ['1', '3']);
+    expect(audio.activity.spoken, 15);
+  });
+
+  testWidgets(
+    'restarts rewind the live score within and across speech sessions',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(
+        _app(_screen(audio, lines: const [line, 'Yes.'])),
+      );
+      await _tap(tester, _l10n.rolePlayStart);
+      audio.sessions.first('$prefix they found a whole', false);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(_l10n.rolePlayMatch(28)), findsOneWidget);
+      audio.sessions.first('$prefix $prefix', true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      audio.sessions.last('They found', true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(_l10n.rolePlayMatch(14)), findsOneWidget);
+      expect(audio.sessions, hasLength(3));
+      expect(audio.playedCues, isEmpty);
+      audio.sessions.last(
+        'a whole suit of armor near the old clay figures in China',
+        true,
+      );
+      await tester.pumpAndSettle();
+      expect(audio.playedCues.single.id, '1');
+    },
+  );
+
+  testWidgets('pause, silent end and retry retain an unfinished 78 percent', (
+    tester,
+  ) async {
+    final audio = _DialogueAudio();
+    await tester.pumpWidget(_app(_screen(audio, lines: const [line, 'Yes.'])));
+    await _tap(tester, _l10n.rolePlayStart);
+    audio.sessions.first(prefix, false);
+    await tester.pump();
+    await tester.tap(find.byTooltip(_l10n.rolePlayPause));
+    await tester.pumpAndSettle();
+    await _tap(tester, _l10n.continueLabel);
+    expect(find.text(_l10n.rolePlayMatch(78)), findsOneWidget);
+    audio.ends.last(null);
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.rolePlayTryAgain), findsOneWidget);
+    await _tap(tester, _l10n.rolePlayTryAgain);
+    expect(find.text(_l10n.rolePlayMatch(78)), findsOneWidget);
+    audio.sessions.last('figures in China', true);
+    await tester.pumpAndSettle();
+    expect(audio.activity.spoken, 14);
+    expect(audio.playedCues.single.id, '1');
+  });
+
+  testWidgets(
+    'capture ending waits for revisions even if the partial looked complete',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(
+        _app(_screen(audio, lines: const [line, 'Yes.'])),
+      );
+      await _tap(tester, _l10n.rolePlayStart);
+      audio.sessions.single(line, false);
+      await tester.pump(const Duration(milliseconds: 500));
+      audio.capture.single(false);
+      await tester.pump(const Duration(seconds: 1));
+      expect(audio.playedCues, isEmpty);
+      audio.sessions.single(line, false);
+      await tester.pump(const Duration(seconds: 1));
+      expect(audio.playedCues, isEmpty);
+      audio.sessions.single(prefix, true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(audio.playedCues, isEmpty);
+      expect(audio.sessions, hasLength(2));
+    },
+  );
+
+  testWidgets(
+    'a misheard opening can be followed by a pause and the rest of the line',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(_app(_screen(audio)));
+      await _tap(tester, _l10n.rolePlayStart);
+      audio.sessions.single('Peace', true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(audio.sessions, hasLength(2));
+      audio.sessions.last('bring your umbrella', true);
+      await tester.pumpAndSettle();
+      expect(audio.playedCues.single.id, '1');
+      expect(audio.activity.spoken, 4);
+    },
+  );
+
+  testWidgets('mic pulses only while native capture is live', (tester) async {
+    final audio = _DialogueAudio()..ready = false;
+    await tester.pumpWidget(_app(_screen(audio), reduceMotion: false));
+    await _tap(tester, _l10n.rolePlayStart);
+    final pulse = find.byKey(const Key('role-play-mic-pulse'));
+    expect(pulse, findsNothing);
+    audio.capture.single(true);
+    await tester.pump();
+    expect(find.text(_l10n.rolePlayListening), findsOneWidget);
+    final width = tester.getSize(pulse).width;
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.getSize(pulse).width, greaterThan(width));
+    audio.capture.single(false);
+    await tester.pump();
+    expect(pulse, findsNothing);
+    expect(find.text(_l10n.rolePlayListening), findsNothing);
+    audio.sessions.single(_script.first, true);
+    await tester.pumpAndSettle();
+    expect(audio.playedCues.single.id, '1');
+    expect(pulse, findsNothing);
+  });
+
+  testWidgets(
+    'skip cancels delayed pass and rejects duplicate taps and late callbacks',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(_app(_screen(audio)));
+      await _tap(tester, _l10n.rolePlayStart);
+      audio.sessions.first(_script.first, false);
+      final release = audio.pendingRelease = Completer<void>();
+      await tester.tap(find.text(_l10n.rolePlaySkip));
+      await tester.tap(find.text(_l10n.rolePlaySkip));
+      audio.sessions.first(_script.first, true);
+      audio.capture.first(true);
+      await tester.pump(const Duration(seconds: 1));
+      expect(audio.events, ['listen en-NZ', 'release microphone']);
+      expect(find.byKey(const Key('role-play-live-mic')), findsNothing);
+      release.complete();
+      await tester.pumpAndSettle();
+      expect(audio.playedCues.single.id, '1');
+      expect(find.byIcon(Icons.check_circle_outline_rounded), findsNothing);
+      // The card groups speaker, skipped status and line as one utterance.
+      expect(
+        tester.getSemantics(find.byKey(const ValueKey('role-row-0'))).label,
+        contains(_l10n.rolePlaySkipped),
+      );
+      await _tap(tester, _l10n.rolePlaySkip);
+      expect(audio.events.last, 'listen en-NZ');
+      audio.lineEndings.first.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.rolePlayProgress(3, 4)), findsOneWidget);
+      expect(audio.sessions, hasLength(2));
+    },
+  );
+
+  testWidgets(
+    'skip stays paused and can finish a final turn after speech fails',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(
+        _app(_screen(audio, lines: _script.take(3).toList())),
+      );
+      await _tap(tester, _l10n.rolePlayStart);
+      await tester.tap(find.byTooltip(_l10n.rolePlayPause));
+      await tester.pumpAndSettle();
+      await _tap(tester, _l10n.rolePlaySkip);
+      expect(audio.playedCues, isEmpty);
+      expect(find.text(_l10n.continueLabel), findsOneWidget);
+      await _tap(tester, _l10n.rolePlaySkip);
+      expect(audio.sessions, hasLength(1));
+      await _tap(tester, _l10n.continueLabel);
+      audio.ends.last('permission');
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.rolePlayTryAgain), findsOneWidget);
+      await _tap(tester, _l10n.rolePlaySkip);
+      expect(find.text(_l10n.rolePlayComplete), findsOneWidget);
+      expect(find.text(_l10n.rolePlayCongratulations), findsNothing);
+      expect(audio.activity.spoken, 0);
+      expect(audio.activity.listened, 0);
+    },
+  );
+
+  testWidgets(
+    'pause and continue keep words already spoken without accepting late speech',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(_app(_screen(audio)));
+      await _tap(tester, _l10n.rolePlayStart);
+      audio.sessions.first('Please bring', false);
+      await tester.pump();
+      await tester.tap(find.byTooltip(_l10n.rolePlayPause));
+      await tester.pumpAndSettle();
+      audio.sessions.first(_script.first, true);
+      await _tap(tester, _l10n.continueLabel);
+      expect(find.text(_l10n.rolePlayMatch(50)), findsOneWidget);
+      expect(audio.playedCues, isEmpty);
+      audio.sessions.last('your umbrella', true);
+      await tester.pumpAndSettle();
+      expect(audio.playedCues.single.id, '1');
+      expect(audio.activity.spoken, 4);
+    },
+  );
+
+  for (final role in [0, 1]) {
+    testWidgets('speaker $role keeps all five turns after voice grouping', (
+      tester,
+    ) async {
+      final audio = _DialogueAudio();
+      final pending = Completer<Set<int>?>();
+      final lines = terracottaFragments.map((f) => f.$3).toList();
+      final first = [0, 1, 3, 5, 7, 9, 11, 13, 15, 17];
+      await tester.pumpWidget(
+        _app(_screen(audio, lines: lines, detectTurns: (_) => pending.future)),
+      );
+      expect(find.text(_l10n.rolePlayStart), findsNothing);
+      pending.complete({for (final i in first) i * 1500});
+      await tester.pumpAndSettle();
+      if (role == 1) await _tap(tester, _l10n.rolePlaySecondRole);
+      await tester.ensureVisible(find.text(_l10n.rolePlayStart));
+      await tester.pumpAndSettle();
+      await _tap(tester, _l10n.rolePlayStart);
+      for (final (turn, index) in first.indexed) {
+        final end = turn + 1 < first.length ? first[turn + 1] : lines.length;
+        expect(find.text(_l10n.rolePlayProgress(turn + 1, 10)), findsOneWidget);
+        if (turn % 2 == role) {
+          if (end - index > 1) {
+            audio.sessions.last(lines[index], false);
+            await tester.pump(const Duration(seconds: 2));
+            expect(
+              find.text(_l10n.rolePlayProgress(turn + 1, 10)),
+              findsOneWidget,
+            );
+          }
+          audio.sessions.last(lines.sublist(index, end).join(' '), true);
+        } else {
+          expect(audio.playedCues.last, (
+            id: '$index',
+            nextCueStartMs: end == lines.length ? null : end * 1500,
+          ));
+          audio.lineEndings.last.complete();
+        }
+        await tester.pumpAndSettle();
+      }
+      expect(audio.sessions, hasLength(5));
+      expect(audio.playedCues, hasLength(5));
+      expect(find.text(_l10n.rolePlayCongratulations), findsOneWidget);
+    });
+  }
+
+  testWidgets('late detection cannot override manual speaker boundaries', (
+    tester,
+  ) async {
+    final audio = _DialogueAudio();
+    final pending = Completer<Set<int>?>();
+    await tester.pumpWidget(
+      _app(_screen(audio, detectTurns: (_) => pending.future)),
+    );
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    final boundary = find.byKey(const ValueKey('role-boundary-1'));
+    await tester.ensureVisible(boundary);
+    await tester.pumpAndSettle();
+    await tester.tap(boundary);
+    await tester.pumpAndSettle();
+    pending.complete({0, 1500});
+    await tester.pumpAndSettle();
+    expect(tester.widget<CheckboxListTile>(boundary).value, isFalse);
+    await tester.ensureVisible(find.text(_l10n.rolePlayStart));
+    await tester.pumpAndSettle();
+    await _tap(tester, _l10n.rolePlayStart);
+    expect(find.text(_l10n.rolePlayProgress(1, 3)), findsOneWidget);
+  });
+
+  testWidgets('custom turn boundaries determine both audio range and speaker', (
+    tester,
+  ) async {
+    final audio = _DialogueAudio();
+    await tester.pumpWidget(_app(_screen(audio)));
+    await _tap(tester, _l10n.rolePlaySecondRole);
+    await _tap(tester, _l10n.rolePlayAdjust);
+    final box = find.byKey(const ValueKey('role-boundary-1'));
+    await tester.ensureVisible(box);
+    await tester.pumpAndSettle();
+    await tester.tap(box);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(_l10n.rolePlayStart));
+    await tester.pumpAndSettle();
+    await _tap(tester, _l10n.rolePlayStart);
+    expect(audio.playedCues.single, (id: '0', nextCueStartMs: 3000));
+    expect(find.text(_l10n.rolePlayProgress(1, 3)), findsOneWidget);
+    audio.lineEndings.single.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.rolePlayProgress(2, 3)), findsOneWidget);
+    expect(audio.sessions, hasLength(1));
+  });
+
+  testWidgets(
+    'shows the whole dialogue, marks exact words and waits for the ending',
+    (tester) async {
+      final audio = _DialogueAudio();
+      const lines = [
+        'Please bring your umbrella today.',
+        'It might rain later.',
+        'Fine.',
+      ];
+      await tester.pumpWidget(_app(_screen(audio, lines: lines)));
+      await _tap(tester, _l10n.rolePlayStart);
+      for (final line in lines) {
+        expect(find.text(line), findsOneWidget);
+      }
+      audio.sessions.first('Please bring your umbrella', false);
+      await tester.pump();
+      expect(find.text(_l10n.rolePlayMatch(80)), findsOneWidget);
+      final rich =
+          tester.widget<Text>(find.text(lines.first)).textSpan! as TextSpan;
+      expect(
+        rich.children!
+            .whereType<TextSpan>()
+            .where((s) => s.style?.decoration == TextDecoration.underline)
+            .map((s) => s.text),
+        ['Please', 'bring', 'your', 'umbrella'],
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      audio.sessions.first('Please bring', false);
+      await tester.pump(const Duration(seconds: 1));
+      expect(audio.playedCues, isEmpty);
+      audio.sessions.first('Please bring your umbrella', false);
+      await tester.pump(const Duration(milliseconds: 950));
+      expect(audio.playedCues, isEmpty);
+      audio.sessions.first('Please bring an umbrella today', false);
+      await tester.pump(const Duration(milliseconds: 950));
+      expect(audio.playedCues.single.id, '1');
+    },
+  );
+
+  testWidgets(
+    'continues after a mid-sentence pause, keeping previous matches',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(_app(_screen(audio)));
+      await _tap(tester, _l10n.rolePlayStart);
+      audio.sessions.first('Please bring', true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(audio.playedCues, isEmpty);
+      expect(audio.sessions, hasLength(2));
+      audio.sessions.last('your umbrella', true);
+      await tester.pumpAndSettle();
+      expect(audio.playedCues.single.id, '1');
+    },
+  );
+
+  testWidgets(
+    'partner highlight tracks real playback and pause discards stale events',
+    (tester) async {
+      final audio = _DialogueAudio();
+      final pos = StreamController<Duration>.broadcast();
+      addTearDown(pos.close);
+      await tester.pumpWidget(_app(_screen(audio, positions: pos.stream)));
+      await _tap(tester, _l10n.rolePlaySecondRole);
+      await _tap(tester, _l10n.rolePlayStart);
+      final before = _positions(tester, _script.first);
+      for (final (ms, word) in [(150, 'Please'), (480, 'bring')]) {
+        pos.add(Duration(milliseconds: ms));
+        await tester.pumpAndSettle();
+        _checkHighlightMetrics(tester, _script.first);
+        expect(_positions(tester, _script.first), before);
+        final span =
+            tester.widget<Text>(find.text(_script.first)).textSpan! as TextSpan;
+        expect(
+          span.children!
+              .whereType<TextSpan>()
+              .singleWhere((s) => s.style?.backgroundColor != null)
+              .text,
+          word,
+        );
+      }
+      await tester.tap(find.byTooltip(_l10n.rolePlayPause));
+      await tester.pump();
+      audio.lineEndings.first.complete();
+      await tester.pumpAndSettle();
+      expect(audio.sessions, isEmpty);
+      await _tap(tester, _l10n.continueLabel);
+      expect(audio.playedCues.map((p) => p.id), ['0', '0']);
+    },
+  );
+
   testWidgets(
     'first role shows a live match and waits for a passing final result',
     (tester) async {
@@ -108,6 +766,10 @@ void main() {
       expect(audio.events, ['listen en-NZ']);
 
       audio.sessions.single('bring', true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(audio.sessions, hasLength(2));
+      audio.sessions.last('', true);
       await tester.pumpAndSettle();
       expect(find.text(_l10n.rolePlayMatch(25)), findsOneWidget);
       expect(
@@ -123,7 +785,7 @@ void main() {
       expect(audio.playedCues, isEmpty);
 
       final release = audio.pendingRelease = Completer<void>();
-      audio.sessions.last('Please bring your', true);
+      audio.sessions.last(_script[0], true);
       await tester.pump();
       expect(audio.events.last, 'release microphone');
       expect(audio.playedCues, isEmpty);

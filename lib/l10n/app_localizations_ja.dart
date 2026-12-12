@@ -265,7 +265,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get closeLabel => '閉じる';
 
   @override
-  String get longerDialogues => '長めの会話';
+  String get longerDialogues => '長い会話';
 
   @override
   String get navDiscover => '会話';
@@ -773,7 +773,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get practiceNoTranslationLanguagesFound => 'この書き起こしに使える翻訳言語が見つかりません。';
 
   @override
-  String get practicePlayAllTitle => 'すべて再生';
+  String get practicePlayAllTitle => 'シャドーイング';
 
   @override
   String get practicePlayAllDescription => 'キュー間に一時停止（シャドーイング）：';
@@ -2703,6 +2703,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aiCheckingVocabulary => '単語帳を確認しています…';
 
   @override
+  String get rolePlayPause => '一時停止';
+
+  @override
+  String get rolePlayAdjust => '話者の交代を調整';
+
+  @override
+  String get rolePlayAdjustHint => '話者が変わる行にチェックを入れてください。';
+
+  @override
   String get rolePlayTitle => 'ロールプレイ';
 
   @override
@@ -2739,11 +2748,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'セリフとの一致率が$percent%以上になると次に進みます。';
+    return 'セリフを最後まで読み、一致率$percent%以上を目指しましょう。';
   }
 
   @override
-  String get rolePlayListening => '聞き取り中…';
+  String get rolePlaySkip => 'スキップ';
+
+  @override
+  String get rolePlaySkipped => 'スキップ済み';
+
+  @override
+  String get rolePlayListening => 'マイクがオンです。話してください';
 
   @override
   String get rolePlayGettingReady => '準備中…';
@@ -2753,6 +2768,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rolePlayRetryLine => 'もう一度このセリフを読んでください。';
+
+  @override
+  String get rolePlayCongratulations => 'おめでとうございます！';
 
   @override
   String get rolePlayComplete => '会話完了';

@@ -277,7 +277,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get closeLabel => 'Đóng';
 
   @override
-  String get longerDialogues => 'Hội thoại dài hơn';
+  String get longerDialogues => 'Hội thoại dài';
 
   @override
   String get navDiscover => 'Hội thoại';
@@ -2834,6 +2834,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get aiCheckingVocabulary => 'Đang kiểm tra từ vựng của bạn…';
 
   @override
+  String get rolePlayPause => 'Tạm dừng';
+
+  @override
+  String get rolePlayAdjust => 'Điều chỉnh lượt nói';
+
+  @override
+  String get rolePlayAdjustHint => 'Đánh dấu mỗi dòng khi đổi người nói.';
+
+  @override
   String get rolePlayTitle => 'Nhập vai';
 
   @override
@@ -2870,11 +2879,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Nói khớp ít nhất $percent% với câu thoại để tiếp tục.';
+    return 'Đọc hết câu thoại và khớp ít nhất $percent%.';
   }
 
   @override
-  String get rolePlayListening => 'Đang nghe…';
+  String get rolePlaySkip => 'Bỏ qua';
+
+  @override
+  String get rolePlaySkipped => 'Đã bỏ qua';
+
+  @override
+  String get rolePlayListening => 'Micrô đang bật · Hãy nói ngay';
 
   @override
   String get rolePlayGettingReady => 'Đang chuẩn bị…';
@@ -2884,6 +2899,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get rolePlayRetryLine => 'Hãy nói lại câu thoại này.';
+
+  @override
+  String get rolePlayCongratulations => 'Chúc mừng bạn!';
 
   @override
   String get rolePlayComplete => 'Đã hoàn thành hội thoại';

@@ -277,7 +277,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get closeLabel => 'ปิด';
 
   @override
-  String get longerDialogues => 'บทสนทนาที่ยาวขึ้น';
+  String get longerDialogues => 'บทสนทนายาว';
 
   @override
   String get navDiscover => 'บทสนทนา';
@@ -2812,6 +2812,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get aiCheckingVocabulary => 'กำลังตรวจสอบคำศัพท์ของคุณ…';
 
   @override
+  String get rolePlayPause => 'หยุดชั่วคราว';
+
+  @override
+  String get rolePlayAdjust => 'ปรับช่วงการพูด';
+
+  @override
+  String get rolePlayAdjustHint => 'ทำเครื่องหมายบรรทัดที่เปลี่ยนผู้พูด';
+
+  @override
   String get rolePlayTitle => 'สวมบทบาท';
 
   @override
@@ -2848,11 +2857,17 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'พูดให้ตรงกับประโยคอย่างน้อย $percent% เพื่อไปต่อ';
+    return 'อ่านให้จบประโยคและให้ตรงอย่างน้อย $percent%';
   }
 
   @override
-  String get rolePlayListening => 'กำลังฟัง…';
+  String get rolePlaySkip => 'ข้าม';
+
+  @override
+  String get rolePlaySkipped => 'ข้ามแล้ว';
+
+  @override
+  String get rolePlayListening => 'เปิดไมค์แล้ว · พูดได้เลย';
 
   @override
   String get rolePlayGettingReady => 'กำลังเตรียม…';
@@ -2862,6 +2877,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get rolePlayRetryLine => 'ลองพูดประโยคนี้อีกครั้ง';
+
+  @override
+  String get rolePlayCongratulations => 'ยินดีด้วย!';
 
   @override
   String get rolePlayComplete => 'จบบทสนทนา';

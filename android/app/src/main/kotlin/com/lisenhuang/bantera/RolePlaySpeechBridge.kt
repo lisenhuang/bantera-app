@@ -80,11 +80,17 @@ internal class RolePlaySpeechBridge(
                     end(attempt, code)
                 }
 
-                override fun onReadyForSpeech(params: Bundle?) = Unit
+                override fun onReadyForSpeech(params: Bundle?) = capture(true)
                 override fun onBeginningOfSpeech() = Unit
                 override fun onRmsChanged(rmsdB: Float) = Unit
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
-                override fun onEndOfSpeech() = Unit
+                override fun onEndOfSpeech() = capture(false)
+
+                private fun capture(active: Boolean) {
+                    if (activeAttempt == attempt) {
+                        channel.invokeMethod("capture", mapOf("attempt" to attempt, "active" to active))
+                    }
+                }
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {

@@ -8,8 +8,6 @@ import '../shared/locale_flag.dart';
 class PracticeHeader extends StatelessWidget implements PreferredSizeWidget {
   const PracticeHeader({
     super.key,
-    this.onLongerDialogues,
-    this.showLongerDialogues = true,
     this.onSavePractice,
     this.onSavedPractice,
     this.onTranslationLanguage,
@@ -24,8 +22,6 @@ class PracticeHeader extends StatelessWidget implements PreferredSizeWidget {
   });
   final String? learningLocale;
   final Widget? levelMenu;
-  final VoidCallback? onLongerDialogues;
-  final bool showLongerDialogues;
   final VoidCallback? onSavePractice;
   final VoidCallback? onSavedPractice;
   final VoidCallback? onTranslationLanguage;
@@ -92,10 +88,7 @@ class PracticeHeader extends StatelessWidget implements PreferredSizeWidget {
       ),
       title: const FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text(
-          'Bantera',
-          key: ValueKey('practice-title'),
-        ),
+        child: Text('Bantera', key: ValueKey('practice-title')),
       ),
       actions: [
         SizedBox.square(
@@ -179,7 +172,7 @@ class PracticeHeader extends StatelessWidget implements PreferredSizeWidget {
         PopupMenuButton<String>(
           key: const ValueKey('practice-more-menu'),
           enabled:
-              onLongerDialogues != null ||
+              onSavePractice != null ||
               onSavedPractice != null ||
               onTranslationLanguage != null ||
               showAdminDelete,
@@ -195,8 +188,6 @@ class PracticeHeader extends StatelessWidget implements PreferredSizeWidget {
                 onSavePractice?.call();
               case 'saved':
                 onSavedPractice?.call();
-              case 'dialogues':
-                onLongerDialogues?.call();
               case 'admin-delete':
                 onAdminDelete?.call();
               case 'translation':
@@ -219,12 +210,6 @@ class PracticeHeader extends StatelessWidget implements PreferredSizeWidget {
               enabled: onSavedPractice != null,
               child: _menuLabel(Icons.bookmarks_outlined, l.quickSaved),
             ),
-            if (showLongerDialogues)
-              PopupMenuItem(
-                value: 'dialogues',
-                enabled: onLongerDialogues != null,
-                child: _menuLabel(Icons.forum_outlined, l.longerDialogues),
-              ),
             if (showAdminDelete)
               PopupMenuItem(
                 value: 'admin-delete',

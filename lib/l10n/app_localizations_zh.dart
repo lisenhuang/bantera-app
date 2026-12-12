@@ -265,7 +265,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get closeLabel => '关闭';
 
   @override
-  String get longerDialogues => '较长对话';
+  String get longerDialogues => '长对话';
 
   @override
   String get navDiscover => '对话';
@@ -2691,6 +2691,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiCheckingVocabulary => '正在查看你的词汇…';
 
   @override
+  String get rolePlayPause => '暂停';
+
+  @override
+  String get rolePlayAdjust => '调整对话轮次';
+
+  @override
+  String get rolePlayAdjustHint => '勾选每次更换说话人的起始行。';
+
+  @override
   String get rolePlayTitle => '角色扮演';
 
   @override
@@ -2726,11 +2735,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return '与台词的匹配度达到 $percent% 即可继续。';
+    return '读完整句台词，匹配度至少达到 $percent%。';
   }
 
   @override
-  String get rolePlayListening => '正在聆听…';
+  String get rolePlaySkip => '跳过';
+
+  @override
+  String get rolePlaySkipped => '已跳过';
+
+  @override
+  String get rolePlayListening => '麦克风已开启，请开始说话';
 
   @override
   String get rolePlayGettingReady => '正在准备…';
@@ -2740,6 +2755,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rolePlayRetryLine => '请再说一遍这句台词。';
+
+  @override
+  String get rolePlayCongratulations => '恭喜你！';
 
   @override
   String get rolePlayComplete => '对话完成';
@@ -3021,7 +3039,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get closeLabel => '關閉';
 
   @override
-  String get longerDialogues => '較長對話';
+  String get longerDialogues => '長對話';
 
   @override
   String get navDiscover => '對話';
@@ -5452,6 +5470,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aiCheckingVocabulary => '正在查看你的詞彙…';
 
   @override
+  String get rolePlayPause => '暫停';
+
+  @override
+  String get rolePlayAdjust => '調整對話輪次';
+
+  @override
+  String get rolePlayAdjustHint => '勾選每次更換說話者的起始行。';
+
+  @override
   String get rolePlayTitle => '角色扮演';
 
   @override
@@ -5487,11 +5514,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return '與台詞的符合度達到 $percent% 即可繼續。';
+    return '讀完整句台詞，匹配度至少達到 $percent%。';
   }
 
   @override
-  String get rolePlayListening => '正在聆聽…';
+  String get rolePlaySkip => '跳過';
+
+  @override
+  String get rolePlaySkipped => '已跳過';
+
+  @override
+  String get rolePlayListening => '麥克風已開啟，請開始說話';
 
   @override
   String get rolePlayGettingReady => '正在準備…';
@@ -5501,6 +5534,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rolePlayRetryLine => '請再說一遍這句台詞。';
+
+  @override
+  String get rolePlayCongratulations => '恭喜你！';
 
   @override
   String get rolePlayComplete => '對話完成';

@@ -4,7 +4,9 @@ import 'package:intl/intl.dart';
 
 import '../../domain/activity/listening_word_tracker.dart';
 import '../../domain/models/models.dart';
+import '../../domain/practice/practice_role_play.dart';
 import '../../l10n/app_localizations.dart';
+import '../practice/lesson_role_play_screen.dart';
 import 'audio_level_selector.dart';
 import 'locale_flag.dart';
 
@@ -44,6 +46,7 @@ class _LessonDetailsBodyState extends State<LessonDetailsBody> {
     final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final media = widget.mediaItem;
+    final dialogue = RolePlayDialogue.fromMedia(media);
     final wordCount = media.cues.fold<int>(
       0,
       (count, cue) => count + activityWordCount(cue.originalText),
@@ -247,16 +250,38 @@ class _LessonDetailsBodyState extends State<LessonDetailsBody> {
         ],
 
         const SizedBox(height: 18),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
+        if (dialogue != null) ...[
+          FilledButton.icon(
+            key: const Key('lesson-role-play'),
+            onPressed: widget.isTranscribing
+                ? null
+                : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => LessonRolePlayScreen(
+                        media: media,
+                        dialogue: dialogue,
+                      ),
+                    ),
+                  ),
+            icon: const Icon(Icons.record_voice_over_rounded),
+            label: Text(l10n.rolePlayTitle),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            key: const Key('lesson-shadowing'),
+            onPressed: widget.isTranscribing ? null : widget.onStartPractice,
+            icon: const Icon(Icons.headphones_rounded),
+            label: Text(l10n.practicePlayAllTitle),
+          ),
+        ] else
+          FilledButton.icon(
+            key: const Key('lesson-shadowing'),
             onPressed: widget.isTranscribing || media.cues.isEmpty
                 ? null
                 : widget.onStartPractice,
             icon: const Icon(Icons.headphones_rounded),
-            label: Text(l10n.mediaStartPractice),
+            label: Text(l10n.practicePlayAllTitle),
           ),
-        ),
         const SizedBox(height: 18),
         // Transcript section – collapsed by default
         InkWell(

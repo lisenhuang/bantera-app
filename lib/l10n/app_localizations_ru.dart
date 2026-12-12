@@ -277,7 +277,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get closeLabel => 'Закрыть';
 
   @override
-  String get longerDialogues => 'Более длинные диалоги';
+  String get longerDialogues => 'Длинные диалоги';
 
   @override
   String get navDiscover => 'Диалоги';
@@ -2913,6 +2913,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get aiCheckingVocabulary => 'Проверяем ваш словарь…';
 
   @override
+  String get rolePlayPause => 'Пауза';
+
+  @override
+  String get rolePlayAdjust => 'Настроить реплики';
+
+  @override
+  String get rolePlayAdjustHint => 'Отметьте строки, где меняется говорящий.';
+
+  @override
   String get rolePlayTitle => 'Ролевая игра';
 
   @override
@@ -2949,11 +2958,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Чтобы продолжить, произнесите реплику с совпадением не менее $percent%.';
+    return 'Прочитайте всю реплику с совпадением не менее $percent%.';
   }
 
   @override
-  String get rolePlayListening => 'Слушаю…';
+  String get rolePlaySkip => 'Пропустить';
+
+  @override
+  String get rolePlaySkipped => 'Пропущено';
+
+  @override
+  String get rolePlayListening => 'Микрофон включён · Говорите';
 
   @override
   String get rolePlayGettingReady => 'Подготовка…';
@@ -2963,6 +2978,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get rolePlayRetryLine => 'Произнесите реплику ещё раз.';
+
+  @override
+  String get rolePlayCongratulations => 'Поздравляем!';
 
   @override
   String get rolePlayComplete => 'Диалог завершён';
