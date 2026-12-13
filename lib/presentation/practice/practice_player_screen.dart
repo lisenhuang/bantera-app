@@ -2013,20 +2013,6 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
                           minimumSize: const Size(48, 48),
                           tapTargetSize: MaterialTapTargetSize.padded,
                         );
-                        final shareButton = OutlinedButton(
-                          style: actionButtonStyle,
-                          onPressed: () {
-                            SharePlus.instance.share(
-                              ShareParams(
-                                uri: Uri.parse(
-                                  'https://bantera.app/webapp/shadowing/${widget.mediaItem.id}',
-                                ),
-                              ),
-                            );
-                          },
-                          child: const Icon(CupertinoIcons.share, size: 18),
-                        );
-
                         final saveButton = ListenableBuilder(
                           listenable: SavedCueRepository.instance,
                           builder: (context, _) {
@@ -2066,8 +2052,25 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
                           children: [
                             Flexible(child: transcriptButton),
                             const SizedBox(width: 8),
-                            shareButton,
-                            const SizedBox(width: 8),
+                            if (widget.mediaItem.isAudioOnly) ...[
+                              OutlinedButton(
+                                style: actionButtonStyle,
+                                onPressed: () {
+                                  SharePlus.instance.share(
+                                    ShareParams(
+                                      uri: Uri.parse(
+                                        'https://bantera.app/webapp/shadowing/${widget.mediaItem.id}',
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: const Icon(
+                                  CupertinoIcons.share,
+                                  size: 18,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
                             saveButton,
                           ],
                         );
