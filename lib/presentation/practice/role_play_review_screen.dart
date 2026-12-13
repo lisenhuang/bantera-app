@@ -23,10 +23,12 @@ class RolePlayReviewScreen extends StatefulWidget {
     this.locale = '',
     this.owner,
     this.initialTranslation,
+    this.onTranslationChanged,
   });
   final String locale;
   final String? owner;
   final RolePlayTranslation? initialTranslation;
+  final ValueChanged<RolePlayTranslation?>? onTranslationChanged;
   final RolePlayRecording recording;
   final AudioPlayer? player;
   @override
@@ -191,6 +193,7 @@ class _RolePlayReviewScreenState extends State<RolePlayReviewScreen> {
             onChanged: (value) {
               _translation?.dispose();
               setState(() => _translation = value);
+              widget.onTranslationChanged?.call(value);
               value?.focus(recording.cues, _index);
               _followRow(_index);
             },

@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:app/core/auth_session_notifier.dart';
+import 'package:app/core/apple_system_version.dart';
+import 'package:app/presentation/practice/local_video_translations.dart';
 import 'package:app/domain/models/models.dart';
 import 'package:app/infrastructure/local_practice_database.dart';
 import 'package:app/infrastructure/local_practice_repository.dart';
@@ -53,31 +55,98 @@ void main() {
         prepared: PreparedVideoUpload(
           file: original,
           fileName: 'source.mov',
-          transcriptText: 'Hello',
+          transcriptText: 'Hello World Next Last',
           transcriptLanguage: 'English',
           transcriptLanguageCode: 'en',
           transcriptCues: const [
             VideoTranscriptCue(index: 0, startMs: 0, endMs: 900, text: 'Hello'),
+            VideoTranscriptCue(
+              index: 1,
+              startMs: 900,
+              endMs: 1900,
+              text: 'World',
+            ),
+            VideoTranscriptCue(
+              index: 2,
+              startMs: 1900,
+              endMs: 2900,
+              text: 'Next',
+            ),
+            VideoTranscriptCue(
+              index: 3,
+              startMs: 2900,
+              endMs: 3900,
+              text: 'Last',
+            ),
           ],
-          durationMs: 1000,
+          durationMs: 4000,
           fileSizeBytes: 3,
           videoWidth: 240,
           videoHeight: 320,
           contentType: 'video/quicktime',
           shouldDeleteAfterUse: false,
         ),
-        translatedCueTexts: {'$id-cue-0': 'Bonjour'},
-        translatedLanguage: 'fr',
+        translatedCueTexts: const {},
+        translatedLanguage: null,
       );
       await repo.refreshForCurrentUser();
-      final reopened = await repo.openVideo(repo.videos.single.id);
-      expect(reopened.cues.single.translatedText, 'Bonjour');
+      final ready = await repo.openVideo(repo.videos.single.id);
+      expect(ready.cues.every((cue) => cue.translatedText.isEmpty), isTrue);
+      translationCapabilityForTesting = true;
+      const bridge = MethodChannel('bantera/translation');
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(bridge, null);
+        translationCapabilityForTesting = null;
+      });
+      final calls = <String>[];
+      int focus = 0;
+      int outstanding = 0;
+      messenger.setMockMethodCallHandler(bridge, (call) async {
+        expect(call.method, 'translateTranscriptCues');
+        final cue = ((call.arguments as Map)['cues'] as List).single as Map;
+        expect(++outstanding, 1);
+        calls.add(cue['text'] as String);
+        if (calls.length == 1) focus = 3;
+        await Future<void>.delayed(Duration.zero);
+        outstanding--;
+        return [
+          {'id': cue['id'], 'translatedText': 'fr ${cue['text']}'},
+        ];
+      });
+      LocalVideoTranslations queue({void Function()? onChanged}) =>
+          LocalVideoTranslations(
+            videoId: id,
+            source: 'en',
+            target: 'fr',
+            cues: ready.cues,
+            currentIndex: () => focus,
+            onChanged: onChanged ?? () {},
+            repository: repo,
+          );
+      late final LocalVideoTranslations first;
+      first = queue(
+        onChanged: () {
+          if (first.texts.length == 2) first.stop();
+        },
+      );
+      await Future.wait([first.run(), first.run()]);
+      expect(calls, ['Hello', 'Last']);
+      final partial = await repo.openVideo(id);
+      expect(partial.cues.first.translatedText, 'fr Hello');
+      expect(partial.cues.last.translatedText, 'fr Last');
+      expect(partial.cues[1].translatedText, isEmpty);
+      await queue().run();
+      expect(calls, ['Hello', 'Last', 'World', 'Next']);
+      await queue().run();
+      expect(calls, hasLength(4));
+      final reopened = await repo.openVideo(id);
+      expect(reopened.cues[1].translatedText, 'fr World');
       final copy = File(reopened.localVideoPath);
       expect(copy.path, isNot(original.path));
       expect(await copy.exists(), isTrue);
       expect(
         await db.select(db.localPracticeTranslationEntries).get(),
-        hasLength(1),
+        hasLength(4),
       );
       await repo.deleteVideo(id);
       expect(repo.videos, isEmpty);

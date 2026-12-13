@@ -51,6 +51,10 @@ void main() {
         '${support.path}/practice_audio_cache/lesson.wav',
         70,
       );
+      final video = await write(
+        '${support.path}/local_practice_videos/clip.mov',
+        123,
+      );
       final preferences = await write('${support.path}/auth_session.json', 80);
       final outside = await write('${root.path}/outside.wav', 90);
       await Link(
@@ -73,13 +77,16 @@ void main() {
       );
       final usage = await service.scan();
       final snapshotBytes = await (await snapshot.file()).length();
-      expect(usage.total, 360 + snapshotBytes);
+      expect(usage.total, 483 + snapshotBytes);
       expect(usage.safeToClear, 30 + snapshotBytes);
       expect(usage.bytes[StorageCategory.directMessages], 50);
       expect(usage.bytes[StorageCategory.aiChats], 60);
       final after = await service.clearSafeCache();
       expect(after.safeToClear, 0);
-      expect(after.total, 330);
+      expect(after.total, 453);
+      expect(after.bytes[StorageCategory.practiceVideos], 123);
+      expect(after.bytes[StorageCategory.practice], 70);
+      expect(await video.exists(), isTrue);
       expect(snapshot.peek('owner'), isNull);
       expect(await orphan.exists(), isFalse);
       for (final file in [

@@ -1,3 +1,4 @@
+import 'package:app/presentation/create/local_video_progress.dart';
 import 'package:app/domain/models/models.dart';
 import 'package:app/infrastructure/local_practice_repository.dart';
 import 'package:app/l10n/app_localizations.dart';
@@ -82,6 +83,45 @@ class _Routes extends NavigatorObserver {
 }
 
 void main() {
+  testWidgets(
+    'per-step ETA uses measured throughput and clears on saving and retry',
+    (tester) async {
+      final progress = LocalVideoProgress();
+      Future<void> render() => tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(body: LocalVideoProgressBar(progress: progress)),
+        ),
+      );
+      await render();
+      expect(find.textContaining('Extracting audio'), findsOneWidget);
+      progress.update('audio', 1200, 2608, const Duration(seconds: 8));
+      progress.update('speech', 0, 2608, const Duration(seconds: 9));
+      progress.update('speech', 652, 2608, const Duration(seconds: 20));
+      expect(progress.remaining, isNull);
+      progress.update('speech', 1304, 2608, const Duration(seconds: 30));
+      progress.update('speech', 1000, 2608, const Duration(seconds: 32));
+      progress.update('audio', 2608, 2608, const Duration(seconds: 34));
+      await render();
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.textContaining('00:20'), findsOneWidget);
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .value,
+        .5,
+      );
+      progress.saving();
+      await render();
+      expect(find.textContaining('Saving this video'), findsOneWidget);
+      expect(progress.remaining, isNull);
+      progress.reset();
+      expect(progress.fraction, isNull);
+    },
+  );
+
   late _History repo;
   late _Routes routes;
 

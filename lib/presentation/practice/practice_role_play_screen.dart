@@ -244,6 +244,14 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
           locale: widget.locale,
           owner: _ownerId,
           initialTranslation: _translation,
+          onTranslationChanged: (value) {
+            if (!mounted) return;
+            _translation?.dispose();
+            setState(() => _translation = value == null ? null : RolePlayTranslation(
+              source: widget.locale, language: value.language,
+              cache: value.cache, initial: value,
+            ));
+          },
         ),
       ),
     );

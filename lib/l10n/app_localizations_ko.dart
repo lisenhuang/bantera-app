@@ -1364,10 +1364,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get localVideoDurationLabel => '길이';
 
   @override
-  String get localVideoLongVideoWarning =>
-      '이 동영상은 3분 이상이므로 Bantera가 자막과 번역을 준비하는 데 더 많은 시간이 필요할 수 있습니다.';
-
-  @override
   String get localVideoStep2Title => '2. 전사 언어';
 
   @override
@@ -1398,12 +1394,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get localVideoStatusSaving => '기기 연습 라이브러리에 동영상을 저장하는 중...';
 
   @override
-  String get localVideoStatusTranslationLong =>
-      '전사가 완료되었습니다. 저장된 언어로 번역도 준비 중이므로 긴 동영상은 시간이 더 걸릴 수 있습니다.';
+  String get localVideoStatusExtracting => '오디오 추출 중';
 
   @override
-  String get localVideoStatusTranslation =>
-      '전사가 완료되었습니다. 저장된 언어로 번역을 준비하는 중...';
+  String localVideoStepRemaining(String time) {
+    return '이 단계 완료까지 약 $time 남음';
+  }
 
   @override
   String get localVideoPickerTitle => '음성 언어 선택';
@@ -2470,6 +2466,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get storageDm => '다이렉트 메시지 및 녹음';
+
+  @override
+  String get storagePracticeVideos => '연습 동영상';
 
   @override
   String get storagePractice => '저장한 연습 및 다운로드';

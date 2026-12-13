@@ -1358,10 +1358,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get localVideoDurationLabel => '再生時間';
 
   @override
-  String get localVideoLongVideoWarning =>
-      'この動画は3分以上あるため、Bantera が文字起こしと翻訳を準備するのに時間がかかる場合があります。';
-
-  @override
   String get localVideoStep2Title => '2. 文字起こし言語';
 
   @override
@@ -1392,11 +1388,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get localVideoStatusSaving => '動画をデバイスの練習ライブラリに保存しています...';
 
   @override
-  String get localVideoStatusTranslationLong =>
-      '文字起こし完了。長い動画のため、保存した言語の翻訳準備にもう少し時間がかかる場合があります。';
+  String get localVideoStatusExtracting => '音声を抽出中';
 
   @override
-  String get localVideoStatusTranslation => '文字起こし完了。保存した言語の翻訳を準備しています...';
+  String localVideoStepRemaining(String time) {
+    return 'このステップは残り約 $time';
+  }
 
   @override
   String get localVideoPickerTitle => '音声言語を選択';
@@ -2453,6 +2450,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get storageDm => 'ダイレクトメッセージと録音';
+
+  @override
+  String get storagePracticeVideos => '練習用の動画';
 
   @override
   String get storagePractice => '保存した練習とダウンロード';

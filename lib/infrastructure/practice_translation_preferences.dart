@@ -41,14 +41,41 @@ class PracticeTranslationPreferences {
   Future<void> saveOverride(String owner, String language, String target) =>
       save(owner, 'selected:$language', target);
 
+  /// Keep the picker preference when the learner hides subtitles. Store the
+  /// visibility and language together so an app restart cannot split the pair.
+  Future<String?> visibleTarget(String owner, String language) =>
+      load(owner, 'visible:$language');
+
   Future<void> save(String owner, String language, String target) =>
-      _serial(() async {
-        final destination = await file();
-        final data = await _read(destination);
-        data[jsonEncode([owner, language])] = target;
-        await destination.parent.create(recursive: true);
-        final temporary = File('${destination.path}.tmp');
-        await temporary.writeAsString(jsonEncode(data), flush: true);
-        await temporary.rename(destination.path);
-      });
+      _save(owner, language, target);
+
+  Future<void> saveWithVisibility(
+    String owner,
+    String language,
+    String target, {
+    required bool visible,
+  }) => _save(owner, language, target, visible: visible);
+
+  Future<void> _save(
+    String owner,
+    String language,
+    String target, {
+    bool? visible,
+  }) => _serial(() async {
+    final destination = await file();
+    final data = await _read(destination);
+    data[jsonEncode([owner, language])] = target;
+    if (visible != null) {
+      final key = jsonEncode([owner, 'visible:$language']);
+      if (visible) {
+        data[key] = target;
+      } else {
+        data.remove(key);
+      }
+    }
+    await destination.parent.create(recursive: true);
+    final temporary = File('${destination.path}.tmp');
+    await temporary.writeAsString(jsonEncode(data), flush: true);
+    await temporary.rename(destination.path);
+  });
 }

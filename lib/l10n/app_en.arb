@@ -592,7 +592,6 @@
   "localVideoSelectedFileLabel": "Selected file",
   "localVideoSizeLabel": "Size",
   "localVideoDurationLabel": "Duration",
-  "localVideoLongVideoWarning": "This video is longer than 3 minutes, so Bantera may need longer to prepare the transcript and translation.",
   "localVideoStep2Title": "2. Transcription language",
   "localVideoChooseLanguagePlaceholder": "Choose the spoken language",
   "localVideoLanguageHint": "Bantera remembers your last language choice and keeps transcription hidden by default once practice starts.",
@@ -602,8 +601,13 @@
   "localVideoStatusLongVideo": "This is a longer video, so Bantera may need extra time to transcribe and prepare it.",
   "localVideoStatusTranscribing": "Transcribing on device and preparing practice cues...",
   "localVideoStatusSaving": "Saving this video to your on-device practice library...",
-  "localVideoStatusTranslationLong": "Transcription finished. Bantera is also preparing translation for your saved language, so this longer video may take a bit more time.",
-  "localVideoStatusTranslation": "Transcription finished. Preparing translation for your saved language...",
+  "localVideoStatusExtracting": "Extracting audio",
+  "localVideoStepRemaining": "About {time} left in this step",
+  "@localVideoStepRemaining": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
   "localVideoPickerTitle": "Choose Audio Language",
   "savedCuesTitle": "Saved Cues",
   "savedCuesEmpty": "No saved cues yet. Tap the bookmark icon while practicing to save a cue.",
@@ -1097,6 +1101,7 @@
   "storageTemporaryAudio": "Temporary Practice audio",
   "storageAiChats": "AI chats & recordings",
   "storageDm": "Direct messages & recordings",
+  "storagePracticeVideos": "Practice videos",
   "storagePractice": "Saved Practice & downloads",
   "storageOther": "Settings & other local files",
   "storageScope": "Measured app files only. App installation and system-managed language models are not included. Files in use may remain cached.",

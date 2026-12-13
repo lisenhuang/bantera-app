@@ -1427,10 +1427,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get localVideoDurationLabel => 'Durasi';
 
   @override
-  String get localVideoLongVideoWarning =>
-      'Video ini lebih dari 3 menit, jadi Bantera mungkin perlu waktu lebih lama untuk menyiapkan transkrip dan terjemahan.';
-
-  @override
   String get localVideoStep2Title => '2. Bahasa transkripsi';
 
   @override
@@ -1464,12 +1460,12 @@ class AppLocalizationsId extends AppLocalizations {
       'Menyimpan video ini ke pustaka latihan di perangkatmu...';
 
   @override
-  String get localVideoStatusTranslationLong =>
-      'Transkripsi selesai. Bantera juga sedang menyiapkan terjemahan ke bahasa tersimpanmu, jadi video yang lebih panjang ini mungkin perlu sedikit waktu tambahan.';
+  String get localVideoStatusExtracting => 'Mengekstrak audio';
 
   @override
-  String get localVideoStatusTranslation =>
-      'Transkripsi selesai. Menyiapkan terjemahan ke bahasa tersimpanmu...';
+  String localVideoStepRemaining(String time) {
+    return 'Sekitar $time lagi untuk langkah ini';
+  }
 
   @override
   String get localVideoPickerTitle => 'Pilih Bahasa Audio';
@@ -2576,6 +2572,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get storageDm => 'Pesan langsung & rekaman';
+
+  @override
+  String get storagePracticeVideos => 'Video latihan';
 
   @override
   String get storagePractice => 'Latihan tersimpan & unduhan';

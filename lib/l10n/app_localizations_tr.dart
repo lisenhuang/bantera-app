@@ -1425,10 +1425,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get localVideoDurationLabel => 'Süre';
 
   @override
-  String get localVideoLongVideoWarning =>
-      'Bu video 3 dakikadan uzun; Bantera\'nın transkripti ve çeviriyi hazırlaması daha uzun sürebilir.';
-
-  @override
   String get localVideoStep2Title => '2. Yazıya dökme dili';
 
   @override
@@ -1461,12 +1457,12 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu video, cihazdaki pratik kitaplığına kaydediliyor...';
 
   @override
-  String get localVideoStatusTranslationLong =>
-      'Yazıya dökme tamamlandı. Bantera kayıtlı dilin için çeviriyi de hazırlıyor; bu uzun video biraz daha zaman alabilir.';
+  String get localVideoStatusExtracting => 'Ses çıkarılıyor';
 
   @override
-  String get localVideoStatusTranslation =>
-      'Yazıya dökme tamamlandı. Kayıtlı dilin için çeviri hazırlanıyor...';
+  String localVideoStepRemaining(String time) {
+    return 'Bu adımın bitmesine yaklaşık $time kaldı';
+  }
 
   @override
   String get localVideoPickerTitle => 'Ses Dilini Seç';
@@ -2573,6 +2569,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get storageDm => 'Özel mesajlar ve kayıtlar';
+
+  @override
+  String get storagePracticeVideos => 'Alıştırma videoları';
 
   @override
   String get storagePractice => 'Kaydedilen alıştırmalar ve indirmeler';

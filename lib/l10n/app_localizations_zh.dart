@@ -1344,10 +1344,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localVideoDurationLabel => '时长';
 
   @override
-  String get localVideoLongVideoWarning =>
-      '此视频超过 3 分钟，Bantera 可能需要更多时间准备转录和翻译。';
-
-  @override
   String get localVideoStep2Title => '2. 转录语言';
 
   @override
@@ -1375,11 +1371,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localVideoStatusSaving => '正在将视频保存到设备练习库…';
 
   @override
-  String get localVideoStatusTranslationLong =>
-      '转录完成。Bantera 还在为你保存的语言准备翻译，此较长视频可能需要更多时间。';
+  String get localVideoStatusExtracting => '正在提取音频';
 
   @override
-  String get localVideoStatusTranslation => '转录完成。正在为你保存的语言准备翻译…';
+  String localVideoStepRemaining(String time) {
+    return '此步骤约剩 $time';
+  }
 
   @override
   String get localVideoPickerTitle => '选择音频语言';
@@ -2450,6 +2447,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get storageDm => '私信与录音';
+
+  @override
+  String get storagePracticeVideos => '练习视频';
 
   @override
   String get storagePractice => '已保存的练习与下载';
@@ -4145,10 +4145,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get localVideoDurationLabel => '長度';
 
   @override
-  String get localVideoLongVideoWarning =>
-      '此影片超過 3 分鐘，Bantera 可能需要更多時間準備文字稿和翻譯。';
-
-  @override
   String get localVideoStep2Title => '2. 轉錄語言';
 
   @override
@@ -4177,11 +4173,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get localVideoStatusSaving => '正在將影片儲存到裝置上的練習庫…';
 
   @override
-  String get localVideoStatusTranslationLong =>
-      '轉錄完成。Bantera 亦正在為你儲存的語言準備翻譯，此較長的影片可能需要多一點時間。';
+  String get localVideoStatusExtracting => '正在擷取音訊';
 
   @override
-  String get localVideoStatusTranslation => '轉錄完成。正在為你儲存的語言準備翻譯…';
+  String localVideoStepRemaining(String time) {
+    return '此步驟約剩 $time';
+  }
 
   @override
   String get localVideoPickerTitle => '選擇音訊語言';
@@ -5252,6 +5249,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get storageDm => '私訊與錄音';
+
+  @override
+  String get storagePracticeVideos => '練習影片';
 
   @override
   String get storagePractice => '已儲存的練習與下載';

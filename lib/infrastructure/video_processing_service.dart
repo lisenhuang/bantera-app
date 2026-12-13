@@ -314,9 +314,45 @@ class VideoProcessingService {
     return fetchSupportedLocales();
   }
 
+  final _progress = <String, void Function(String, double, double)>{};
+
+  Future<PreparedVideoUpload> prepareLocalPracticeVideo({
+    required File inputFile,
+    required String localeIdentifier,
+    required String id,
+    required void Function(String stage, double position, double duration) onProgress,
+  }) async {
+    if (_progress.isEmpty) {
+      _channel.setMethodCallHandler((call) async {
+        if (call.method != 'localVideoProgress') throw MissingPluginException();
+        final args = call.arguments as Map;
+        _progress[args['id']]?.call(
+          args['stage'] as String,
+          (args['position'] as num).toDouble(),
+          (args['duration'] as num).toDouble(),
+        );
+      });
+    }
+    _progress[id] = onProgress;
+    try {
+      return await _prepareVideo(
+        inputFile: inputFile, localeIdentifier: localeIdentifier, progressId: id,
+      );
+    } finally {
+      _progress.remove(id);
+      if (_progress.isEmpty) _channel.setMethodCallHandler(null);
+    }
+  }
+
   Future<PreparedVideoUpload> prepareVideoForUpload({
     required File inputFile,
     required String localeIdentifier,
+  }) => _prepareVideo(inputFile: inputFile, localeIdentifier: localeIdentifier);
+
+  Future<PreparedVideoUpload> _prepareVideo({
+    required File inputFile,
+    required String localeIdentifier,
+    String? progressId,
   }) async {
     if (!Platform.isIOS) {
       throw const VideoProcessingException(
@@ -327,8 +363,9 @@ class VideoProcessingService {
 
     try {
       final response = await _channel.invokeMapMethod<Object?, Object?>(
-        'prepareVideoForUpload',
+        progressId == null ? 'prepareVideoForUpload' : 'prepareLocalPracticeVideo',
         <String, Object?>{
+          'progressId': ?progressId,
           'inputPath': inputFile.path,
           'localeIdentifier': localeIdentifier,
         },

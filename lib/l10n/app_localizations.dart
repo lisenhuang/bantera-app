@@ -2668,12 +2668,6 @@ abstract class AppLocalizations {
   /// **'Duration'**
   String get localVideoDurationLabel;
 
-  /// No description provided for @localVideoLongVideoWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'This video is longer than 3 minutes, so Bantera may need longer to prepare the transcript and translation.'**
-  String get localVideoLongVideoWarning;
-
   /// No description provided for @localVideoStep2Title.
   ///
   /// In en, this message translates to:
@@ -2728,17 +2722,17 @@ abstract class AppLocalizations {
   /// **'Saving this video to your on-device practice library...'**
   String get localVideoStatusSaving;
 
-  /// No description provided for @localVideoStatusTranslationLong.
+  /// No description provided for @localVideoStatusExtracting.
   ///
   /// In en, this message translates to:
-  /// **'Transcription finished. Bantera is also preparing translation for your saved language, so this longer video may take a bit more time.'**
-  String get localVideoStatusTranslationLong;
+  /// **'Extracting audio'**
+  String get localVideoStatusExtracting;
 
-  /// No description provided for @localVideoStatusTranslation.
+  /// No description provided for @localVideoStepRemaining.
   ///
   /// In en, this message translates to:
-  /// **'Transcription finished. Preparing translation for your saved language...'**
-  String get localVideoStatusTranslation;
+  /// **'About {time} left in this step'**
+  String localVideoStepRemaining(String time);
 
   /// No description provided for @localVideoPickerTitle.
   ///
@@ -4669,6 +4663,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Direct messages & recordings'**
   String get storageDm;
+
+  /// No description provided for @storagePracticeVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice videos'**
+  String get storagePracticeVideos;
 
   /// No description provided for @storagePractice.
   ///

@@ -39,6 +39,7 @@ import '../../infrastructure/translation_service.dart';
 import '../../infrastructure/video_processing_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'cue_recording_pipeline.dart';
+import 'local_video_translations.dart';
 import 'practice_role_play_screen.dart';
 import 'practice_subtitle_panel.dart';
 import 'record_compare_sheet.dart';
@@ -117,6 +118,9 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
   Map<CueSentenceMode, Map<String, String>> _translatedCueTextsByMode =
       const {};
   Map<CueSentenceMode, String> _translatedLanguageIdentifiersByMode = const {};
+  LocalVideoTranslations? _videoTranslations;
+  bool get _localVideo => _isSavedLocalPractice && !widget.mediaItem.isAudioOnly &&
+      widget.mediaItem.id.startsWith('local-practice-');
   bool _isTranslating = false;
   int _foregroundTranslationToken = 0;
   final Set<String> _backgroundTranslationKeys = <String>{};
@@ -183,7 +187,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       : CueSentenceMode.long;
 
   Map<String, String> _translatedCueTextsFor(CueSentenceMode mode) =>
-      _translatedCueTextsByMode[mode] ?? const {};
+      _videoTranslations?.texts ?? _translatedCueTextsByMode[mode] ?? const {};
 
   String? _translatedLanguageIdentifierFor(CueSentenceMode mode) =>
       _translatedLanguageIdentifiersByMode[mode];
@@ -584,6 +588,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
 
   @override
   void dispose() {
+    _videoTranslations?.stop();
     WordActivityNotifier.instance.release();
     unawaited(WakelockPlus.disable());
     unawaited(WordActivityNotifier.instance.sync(fetchIfClean: false));
@@ -2219,10 +2224,9 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
             title: SelectableText(
               _subtitleState == SubtitleState.hidden
                   ? _l10n.practiceTranscriptHidden
-                  : _subtitleState == SubtitleState.translated &&
-                        cue.translatedText.isNotEmpty
+                  : _subtitleState == SubtitleState.translated
                   ? (_translatedCueTextsFor(_activeCueSentenceMode)[cue.id] ??
-                        cue.translatedText)
+                        (_localVideo || cue.translatedText.isEmpty ? cue.originalText : cue.translatedText))
                   : cue.originalText,
             ),
             leading: IconButton(
@@ -2440,7 +2444,12 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
 
     final translatedText =
         _translatedCueTextsFor(_activeCueSentenceMode)[cue.id]?.trim() ??
-        cue.translatedText.trim();
+        (_localVideo ? '' : cue.translatedText.trim());
+    if (translatedText.isEmpty && (_videoTranslations?.pending(cue.id) ?? false)) {
+      return _buildOriginalSubtitlePanel(
+        cue: cue, colorScheme: colorScheme, hasPlayableMedia: hasPlayableMedia,
+      );
+    }
     return _buildTranslatedSubtitlePanel(
       cue: cue,
       translatedText: translatedText.isEmpty
@@ -2740,6 +2749,48 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     );
   }
 
+  void _startVideoTranslations(String target, {bool reveal = false}) {
+    if (!mounted || !_localVideo || _activeCues.isEmpty) return;
+    if (_videoTranslations?.target != target) {
+      _videoTranslations?.stop();
+      _videoTranslations = LocalVideoTranslations(
+        videoId: widget.mediaItem.id,
+        source: _sourceLocaleIdentifier,
+        target: target,
+        cues: widget.mediaItem.cues,
+        currentIndex: () => _currentCueIndex,
+        repository: LocalPracticeRepository.instance,
+        onChanged: () {
+          if (mounted && _subtitleState == SubtitleState.translated) setState(() {});
+        },
+      );
+    }
+    if (reveal) {
+      setState(() {
+        _subtitleState = SubtitleState.translated;
+        _translationErrorMessage = null;
+      });
+    }
+    unawaited(_videoTranslations!.run(retryCurrent: reveal));
+  }
+
+  Future<void> _warmVideoTranslations() async {
+    final preferred = UserProfileNotifier.instance.translationLanguage?.trim();
+    if (preferred == null || preferred.isEmpty || _videoTranslations != null) return;
+    try {
+      final options = await TranslationService.instance.fetchSupportedLocales(
+        sourceLocaleIdentifier: _sourceLocaleIdentifier,
+      );
+      if (!mounted || _videoTranslations != null) return;
+      final locale = _findTranslationLocale(options, preferred);
+      // Don't interrupt playback with a model download. The subtitle button
+      // retains the normal explicit language selection and installation flow.
+      if (locale != null && locale.isInstalled) _startVideoTranslations(locale.identifier);
+    } on TranslationException {
+      // A user can still enable translation from the player.
+    }
+  }
+
   Future<void> _showTranslatedSubtitle() async {
     if (!supportsBuiltInTranslation) return;
     final sourceLocaleIdentifier = _sourceLocaleIdentifier;
@@ -2747,6 +2798,11 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       sourceLocaleIdentifier: sourceLocaleIdentifier,
     );
     if (!mounted || targetLocale == null) {
+      return;
+    }
+
+    if (_localVideo) {
+      _startVideoTranslations(targetLocale, reveal: true);
       return;
     }
 
@@ -3217,6 +3273,11 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       return;
     }
 
+    if (_localVideo) {
+      _startVideoTranslations(selectedLocale.identifier);
+      return;
+    }
+
     unawaited(
       _resetStoredLocalTranslations(
         targetLocaleIdentifier: selectedLocale.identifier,
@@ -3383,7 +3444,11 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
   }
 
   Future<void> _loadPersistedTranslations() async {
-    if (!supportsBuiltInTranslation) return;
+    if (!mounted || !supportsBuiltInTranslation) return;
+    if (_localVideo) {
+      if (_mediaError == null) await _warmVideoTranslations();
+      return;
+    }
     final localPracticeId = _savedLocalPracticeId;
     final localTargetLanguage = widget.mediaItem.translatedLanguage?.trim();
     if (localPracticeId != null &&

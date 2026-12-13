@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/models.dart';
 import '../../infrastructure/app_storage_service.dart';
+import '../../infrastructure/local_practice_repository.dart';
+import '../shared/delete_practice_video_dialog.dart';
 import '../../l10n/app_localizations.dart';
 
 String storageSize(int bytes) {
@@ -11,8 +14,9 @@ String storageSize(int bytes) {
 }
 
 class StorageCacheScreen extends StatefulWidget {
-  const StorageCacheScreen({super.key, this.service});
+  const StorageCacheScreen({super.key, this.service, this.repository});
   final AppStorageService? service;
+  final LocalPracticeRepository? repository;
   @override
   State<StorageCacheScreen> createState() => _StorageCacheScreenState();
 }
@@ -20,6 +24,9 @@ class StorageCacheScreen extends StatefulWidget {
 class _StorageCacheScreenState extends State<StorageCacheScreen> {
   AppStorageService? _service;
   StorageUsage? _usage;
+  LocalPracticeRepository get _videos =>
+      widget.repository ?? LocalPracticeRepository.instance;
+  bool _expanded = false;
   bool _busy = true, _failed = false;
 
   @override
@@ -73,6 +80,81 @@ class _StorageCacheScreenState extends State<StorageCacheScreen> {
     if (mounted && confirmed == true) await _load(clear: true);
   }
 
+  Future<void> _deleteVideo(LocalPracticeVideoSummary video) async {
+    if (_busy) return;
+    final confirmed = await confirmDeletePracticeVideo(context, video.title);
+    if (!mounted || confirmed != true || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await _videos.deleteVideo(video.id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.quickSavedError)),
+      );
+      await _videos.refreshForCurrentUser();
+    } finally {
+      if (mounted) await _load();
+    }
+  }
+
+  Widget _videoStorage(int bytes, AppLocalizations l) {
+    return ExpansionTile(
+      leading: Icon(
+        Icons.video_library_outlined,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+      title: Text(l.storagePracticeVideos),
+      subtitle: Text(storageSize(bytes)),
+      onExpansionChanged: (open) {
+        setState(() => _expanded = open);
+        if (open) _videos.refreshForCurrentUser();
+      },
+      children: [
+        if (_expanded)
+          ListenableBuilder(
+            listenable: _videos,
+            builder: (context, _) {
+              if (_videos.isLoading) return const LinearProgressIndicator();
+              if (_videos.errorMessage != null) {
+                return TextButton(
+                  onPressed: () => _videos.refreshForCurrentUser(),
+                  child: Text(l.createTryAgain),
+                );
+              }
+              final videos = [..._videos.videos]
+                ..sort((a, b) => b.fileSizeBytes.compareTo(a.fileSizeBytes));
+              if (videos.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(l.createLocalVideosEmptyHint),
+                );
+              }
+              return Column(
+                children: [
+                  for (final video in videos)
+                    ListTile(
+                      key: ValueKey(video.id),
+                      title: Text(
+                        video.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(storageSize(video.fileSizeBytes)),
+                      trailing: IconButton(
+                        tooltip: l.deleteLabel,
+                        onPressed: _busy ? null : () => _deleteVideo(video),
+                        icon: const Icon(Icons.delete_outline_rounded),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -85,6 +167,7 @@ class _StorageCacheScreenState extends State<StorageCacheScreen> {
       l.storageAiChats,
       l.storageDm,
       l.storagePractice,
+      l.storagePracticeVideos,
       l.storageOther,
     ];
     const icons = [
@@ -94,6 +177,7 @@ class _StorageCacheScreenState extends State<StorageCacheScreen> {
       Icons.auto_awesome_outlined,
       Icons.chat_bubble_outline,
       Icons.bookmark_outline,
+      Icons.video_library_outlined,
       Icons.folder_outlined,
     ];
     return Scaffold(
@@ -168,29 +252,33 @@ class _StorageCacheScreenState extends State<StorageCacheScreen> {
                       children: [
                         for (final category in StorageCategory.values) ...[
                           if (category.index != 0) const Divider(height: 1),
-                          ListTile(
-                            leading: Icon(
-                              icons[category.index],
-                              color: colors.primary,
+                          if (category == StorageCategory.practiceVideos &&
+                              (usage.bytes[category] ?? 0) > 0)
+                            _videoStorage(usage.bytes[category]!, l)
+                          else
+                            ListTile(
+                              leading: Icon(
+                                icons[category.index],
+                                color: colors.primary,
+                              ),
+                              title: Text(labels[category.index]),
+                              subtitle: Text(
+                                (usage.clearable[category] ?? 0) > 0
+                                    ? '${l.storageClearable}: ${storageSize(usage.clearable[category]!)}'
+                                    : switch (category) {
+                                        StorageCategory.aiChats =>
+                                          l.storageManageAi(l.aiClearHistory),
+                                        StorageCategory.directMessages =>
+                                          l.storageManageDm(l.chatDeleteDm),
+                                        StorageCategory.practice =>
+                                          l.storageManagePractice,
+                                        _ => l.storageKeep,
+                                      },
+                              ),
+                              trailing: Text(
+                                storageSize(usage.bytes[category] ?? 0),
+                              ),
                             ),
-                            title: Text(labels[category.index]),
-                            subtitle: Text(
-                              (usage.clearable[category] ?? 0) > 0
-                                  ? '${l.storageClearable}: ${storageSize(usage.clearable[category]!)}'
-                                  : switch (category) {
-                                      StorageCategory.aiChats =>
-                                        l.storageManageAi(l.aiClearHistory),
-                                      StorageCategory.directMessages =>
-                                        l.storageManageDm(l.chatDeleteDm),
-                                      StorageCategory.practice =>
-                                        l.storageManagePractice,
-                                      _ => l.storageKeep,
-                                    },
-                            ),
-                            trailing: Text(
-                              storageSize(usage.bytes[category] ?? 0),
-                            ),
-                          ),
                         ],
                       ],
                     ),

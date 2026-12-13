@@ -1427,10 +1427,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get localVideoDurationLabel => 'Длительность';
 
   @override
-  String get localVideoLongVideoWarning =>
-      'Видео длиннее 3 минут, поэтому Bantera может понадобиться больше времени на подготовку текста и перевода.';
-
-  @override
   String get localVideoStep2Title => '2. Язык расшифровки';
 
   @override
@@ -1463,12 +1459,12 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сохраняем видео в библиотеку практики на устройстве...';
 
   @override
-  String get localVideoStatusTranslationLong =>
-      'Расшифровка готова. Bantera также готовит перевод на твой язык, поэтому для длинного видео может понадобиться чуть больше времени.';
+  String get localVideoStatusExtracting => 'Извлечение аудио';
 
   @override
-  String get localVideoStatusTranslation =>
-      'Расшифровка готова. Готовим перевод на твой язык...';
+  String localVideoStepRemaining(String time) {
+    return 'До конца этапа примерно $time';
+  }
 
   @override
   String get localVideoPickerTitle => 'Язык аудио';
@@ -2641,6 +2637,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get storageDm => 'Личные сообщения и записи';
+
+  @override
+  String get storagePracticeVideos => 'Видео для практики';
 
   @override
   String get storagePractice => 'Сохранённые упражнения и загрузки';

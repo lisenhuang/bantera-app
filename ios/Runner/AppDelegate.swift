@@ -864,7 +864,7 @@ private final class BanteraVideoProcessingBridge {
       }
     case "getSupportedTranscriptionLocales":
       handleGetSupportedTranscriptionLocales(result: result)
-    case "prepareVideoForUpload":
+    case "prepareVideoForUpload", "prepareLocalPracticeVideo":
       handlePrepareVideoForUpload(call: call, result: result)
     case "transcribeRecordedAudio":
       handleTranscribeRecordedAudio(call: call, result: result)
@@ -932,11 +932,23 @@ private final class BanteraVideoProcessingBridge {
       return
     }
 
+    let local = call.method == "prepareLocalPracticeVideo"
+    let progress = (args["progressId"] as? String).map { id in
+      BanteraLocalVideoProgress { [channel] stage, seconds, duration in
+        DispatchQueue.main.async {
+          channel.invokeMethod("localVideoProgress", arguments: [
+            "id": id, "stage": stage, "position": seconds, "duration": duration,
+          ])
+        }
+      }
+    }
     Task {
       do {
-        let response = try await BanteraVideoPreparationService().prepareVideoForUpload(
+        let response = try await BanteraVideoPreparationService().prepareVideo(
           inputURL: URL(fileURLWithPath: inputPath),
-          localeIdentifier: localeIdentifier
+          localeIdentifier: localeIdentifier,
+          local: local,
+          progress: progress
         )
         DispatchQueue.main.async {
           result(response)
@@ -2050,6 +2062,33 @@ enum BanteraTranscriptionAudioConverter {
   }
 }
 
+/// One instance per local video. Extraction and speech analysis run in sequence.
+/// Throttle audio buffers before crossing the platform channel.
+final class BanteraLocalVideoProgress {
+  private let emit: (String, Double, Double) -> Void
+  private var stage = ""
+  private var lastPosition = -1.0
+  private var lastUpdate = 0.0
+
+  init(emit: @escaping (String, Double, Double) -> Void) {
+    self.emit = emit
+  }
+
+  func report(_ next: String, seconds: Double, duration: Double,
+              now: Double = ProcessInfo.processInfo.systemUptime) {
+    guard duration.isFinite, duration > 0, seconds.isFinite, seconds >= 0 else { return }
+    let position = min(seconds, duration)
+    if stage == next {
+      guard position > lastPosition,
+            position == duration || now - lastUpdate >= 0.3 else { return }
+    }
+    stage = next
+    lastUpdate = now
+    lastPosition = position
+    emit(stage, position, duration)
+  }
+}
+
 @available(iOS 26.0, *)
 private final class BanteraVideoPreparationService {
   /// Practice uses final passages from the on-device file analyzer on supported
@@ -2093,14 +2132,23 @@ private final class BanteraVideoPreparationService {
     ]
   }
 
-  func prepareVideoForUpload(
+  func prepareVideo(
     inputURL: URL,
-    localeIdentifier: String
+    localeIdentifier: String,
+    local: Bool,
+    progress: BanteraLocalVideoProgress?
   ) async throws -> [String: Any] {
     let inputAsset = AVAsset(url: inputURL)
     let locale = try await resolveLocale(identifier: localeIdentifier)
-    let transcript = try await transcribe(asset: inputAsset, locale: locale)
-    let preparedOutput = try await exportUploadVideo(from: inputURL, asset: inputAsset)
+    let transcript = try await transcribe(asset: inputAsset, locale: locale, progress: progress)
+    // Local playback uses the Photos picker file directly. The repository
+    // makes its own durable copy. Only uploads need an optimized export.
+    let preparedOutput: PreparedOutput
+    if local {
+      preparedOutput = PreparedOutput(url: inputURL, shouldDeleteAfterUse: false)
+    } else {
+      preparedOutput = try await exportUploadVideo(from: inputURL, asset: inputAsset)
+    }
     let metadata = try videoMetadata(for: AVAsset(url: preparedOutput.url), url: preparedOutput.url)
 
     return [
@@ -2229,17 +2277,21 @@ private final class BanteraVideoPreparationService {
     return transcriber
   }
 
-  private func transcribe(asset: AVAsset, locale: Locale) async throws -> PreparedTranscript {
-    let rawAudioURL = try await extractAudioAsLinearPcmFile(from: asset)
+  private func transcribe(
+    asset: AVAsset, locale: Locale, progress: BanteraLocalVideoProgress? = nil
+  ) async throws -> PreparedTranscript {
+    let rawAudioURL = try await extractAudioAsLinearPcmFile(from: asset, progress: progress)
     defer { try? FileManager.default.removeItem(at: rawAudioURL) }
 
-    return try await transcribeAudioFile(at: rawAudioURL, locale: locale)
+    progress?.report("speech", seconds: 0, duration: asset.duration.seconds)
+    return try await transcribeAudioFile(at: rawAudioURL, locale: locale, progress: progress)
   }
 
   private func transcribeAudioFile(
     at inputURL: URL,
     locale: Locale,
-    recordedAttempt: Bool = false
+    recordedAttempt: Bool = false,
+    progress: BanteraLocalVideoProgress? = nil
   ) async throws -> PreparedTranscript {
     guard SpeechTranscriber.isAvailable else {
       throw BanteraVideoProcessingError.speechUnavailable
@@ -2303,6 +2355,7 @@ private final class BanteraVideoPreparationService {
       fallbackURL: readableInputURL
     )
 
+    let audioSeconds = Double(audioFile.length) / audioFile.processingFormat.sampleRate
     let analyzer = SpeechAnalyzer(modules: [transcriber])
     try await analyzer.start(inputAudioFile: audioFile, finishAfterFile: true)
 
@@ -2311,19 +2364,12 @@ private final class BanteraVideoPreparationService {
     var processingError: Error?
 
     do {
-      var resultIndex = 0
       for try await result in transcriber.results {
         if recordedAttempt {
           attempt.receive(result.text, isFinal: result.isFinal)
           continue
         }
-        let resultText = String(result.text.characters)
-        print("[Bantera] result[\(resultIndex)] text='\(resultText)' range=\(result.range.start.seconds)s-\(CMTimeRangeGetEnd(result.range).seconds)s")
-        for (runIndex, run) in result.text.runs.enumerated() {
-          let runText = String(result.text[run.range].characters)
-          print("[Bantera]   run[\(runIndex)] text='\(runText)' attributes=\(run.attributes)")
-        }
-        resultIndex += 1
+        progress?.report("speech", seconds: result.range.end.seconds, duration: audioSeconds)
 
         // Try to build per-sentence cues using per-character timing from the
         // Speech.TimeRangeAttribute attribute on each run. This is essential for
@@ -2402,7 +2448,11 @@ private final class BanteraVideoPreparationService {
     )
   }
 
-  private func extractAudioAsLinearPcmFile(from asset: AVAsset) async throws -> URL {
+  private func extractAudioAsLinearPcmFile(
+    from asset: AVAsset, progress: BanteraLocalVideoProgress? = nil
+  ) async throws -> URL {
+    let duration = progress == nil ? 0 : asset.duration.seconds
+    progress?.report("audio", seconds: 0, duration: duration)
     let audioTracks: [AVAssetTrack]
     do {
       audioTracks = try await asset.loadTracks(withMediaType: .audio)
@@ -2506,8 +2556,11 @@ private final class BanteraVideoPreparationService {
         do {
           try audioFile.write(from: pcmBuffer)
           totalFrames += Int64(frameCount)
+          progress?.report("audio", seconds: Double(totalFrames) / audioFormat.sampleRate,
+                           duration: duration)
         } catch {
-          break
+          try? FileManager.default.removeItem(at: outputURL)
+          throw error
         }
       }
     } catch {

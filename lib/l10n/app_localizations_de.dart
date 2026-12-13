@@ -1436,10 +1436,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get localVideoDurationLabel => 'Dauer';
 
   @override
-  String get localVideoLongVideoWarning =>
-      'Dieses Video ist länger als 3 Minuten. Bantera braucht daher eventuell länger, um Transkript und Übersetzung vorzubereiten.';
-
-  @override
   String get localVideoStep2Title => '2. Transkriptionssprache';
 
   @override
@@ -1473,12 +1469,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Video wird in deiner Übungsbibliothek auf dem Gerät gespeichert …';
 
   @override
-  String get localVideoStatusTranslationLong =>
-      'Transkription abgeschlossen. Bantera bereitet auch die Übersetzung in deine gespeicherte Sprache vor – bei diesem längeren Video kann das etwas dauern.';
+  String get localVideoStatusExtracting => 'Audio wird extrahiert';
 
   @override
-  String get localVideoStatusTranslation =>
-      'Transkription abgeschlossen. Übersetzung in deine gespeicherte Sprache wird vorbereitet …';
+  String localVideoStepRemaining(String time) {
+    return 'Noch ca. $time für diesen Schritt';
+  }
 
   @override
   String get localVideoPickerTitle => 'Audiosprache wählen';
@@ -2641,6 +2637,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get storageDm => 'Direktnachrichten & Aufnahmen';
+
+  @override
+  String get storagePracticeVideos => 'Übungsvideos';
 
   @override
   String get storagePractice => 'Gespeicherte Übungen & Downloads';

@@ -11,11 +11,10 @@ import '../../core/settings_notifier.dart';
 import '../../core/user_profile_notifier.dart';
 import '../../domain/models/models.dart';
 import '../../infrastructure/local_practice_repository.dart';
-import '../../infrastructure/translation_service.dart';
-import '../../core/apple_system_version.dart';
+import 'local_video_progress.dart';
 import '../../infrastructure/video_processing_service.dart';
 import '../practice/practice_player_screen.dart';
-import '../shared/adaptive_overlays.dart';
+import '../shared/delete_practice_video_dialog.dart';
 import '../shared/locale_flag.dart';
 
 class LocalVideoPracticeScreen extends StatefulWidget {
@@ -55,7 +54,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
   bool _isLoadingLocales = true;
   bool _isPreparing = false;
   String? _errorMessage;
-  String? _prepareStatus;
+  final _progress = LocalVideoProgress();
 
   @override
   void initState() {
@@ -129,7 +128,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
                         ),
                       ),
                       child: Text(
-                        l10n.localVideoLongVideoWarning,
+                        l10n.localVideoStatusLongVideo,
                         style: theme.textTheme.bodyMedium,
                       ),
                     ),
@@ -215,29 +214,10 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
                   label: Text(_isPreparing ? l10n.localVideoPreparing : l10n.mediaStartPractice),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  l10n.localVideoPracticeHint,
-                  style: theme.textTheme.bodySmall,
-                ),
-                if (_isPreparing && _prepareStatus != null) ...[
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _prepareStatus!,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                if (_isPreparing)
+                  LocalVideoProgressBar(progress: _progress)
+                else
+                  Text(l10n.localVideoPracticeHint, style: theme.textTheme.bodySmall),
               ],
             ),
           ),
@@ -334,24 +314,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
     if (_busy) return;
     final l10n = AppLocalizations.of(context)!;
     if (delete) {
-      final confirmed = await showBanteraDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(l10n.createDeleteSavedVideoTitle),
-          content: Text(l10n.createDeleteSavedVideoBody(video.title)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Theme.of(dialog).colorScheme.error),
-              onPressed: () => Navigator.pop(dialog, true),
-              child: Text(l10n.deleteLabel),
-            ),
-          ],
-        ),
-      );
+      final confirmed = await confirmDeletePracticeVideo(context, video.title);
       if (!mounted || confirmed != true || _busy) return;
     }
 
@@ -457,48 +420,35 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
       return;
     }
 
-    final l10n = AppLocalizations.of(context)!;
     _clearError();
+    final clock = Stopwatch()..start();
     setState(() {
       _isPreparing = true;
-      _prepareStatus = _isLongVideo
-          ? l10n.localVideoStatusLongVideo
-          : l10n.localVideoStatusTranscribing;
+      _progress.reset();
     });
 
     try {
       final localPracticeId = _repository.createDraftId();
-      final prepared = await VideoProcessingService.instance
-          .prepareVideoForUpload(
-            inputFile: File(selectedVideo.path),
-            localeIdentifier: selectedLocale.identifier,
-          );
-      if (!mounted) {
-        return;
-      }
-
-      final translatedCueTexts = await _prepareTranslationIfNeeded(
-        prepared,
-        localPracticeId: localPracticeId,
-        l10n: l10n,
+      final prepared = await VideoProcessingService.instance.prepareLocalPracticeVideo(
+        inputFile: File(selectedVideo.path),
+        localeIdentifier: selectedLocale.identifier,
+        id: localPracticeId,
+        onProgress: (stage, position, duration) {
+          if (!mounted) return;
+          setState(() => _progress.update(stage, position, duration, clock.elapsed));
+        },
       );
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
+      setState(_progress.saving);
 
-      setState(() {
-        _prepareStatus = l10n.localVideoStatusSaving;
-      });
-
+      // Translation starts in the player, after the session can be resumed.
       final savedVideo = await _repository.savePreparedSession(
-            id: localPracticeId,
-            title: _displayTitle(selectedVideo.name),
-            prepared: prepared,
-            translatedCueTexts: translatedCueTexts,
-            translatedLanguage: translatedCueTexts.isEmpty
-                ? null
-                : UserProfileNotifier.instance.translationLanguage,
-          );
+        id: localPracticeId,
+        title: _displayTitle(selectedVideo.name),
+        prepared: prepared,
+        translatedCueTexts: const {},
+        translatedLanguage: null,
+      );
       if (!mounted) {
         return;
       }
@@ -522,7 +472,6 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
       if (mounted) {
         setState(() {
           _isPreparing = false;
-          _prepareStatus = null;
         });
       }
     }
@@ -540,68 +489,6 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
       learningLanguage: '',
       level: '',
     );
-  }
-
-  Future<Map<String, String>> _prepareTranslationIfNeeded(
-    PreparedVideoUpload prepared, {
-    required String localPracticeId,
-    required AppLocalizations l10n,
-  }) async {
-    if (!supportsBuiltInTranslation) return const {};
-    final translationLanguage = UserProfileNotifier.instance.translationLanguage
-        ?.trim();
-    if (translationLanguage == null || translationLanguage.isEmpty) {
-      return const {};
-    }
-
-    final cues = prepared.transcriptCues
-        .map(
-          (cue) => Cue(
-            id: '$localPracticeId-cue-${cue.index}',
-            startTimeMs: cue.startMs,
-            endTimeMs: cue.endMs,
-            originalText: cue.text,
-            translatedText: '',
-          ),
-        )
-        .toList();
-
-    if (cues.isEmpty) {
-      return const {};
-    }
-
-    if (mounted) {
-      setState(() {
-        _prepareStatus = _isLongVideo
-            ? l10n.localVideoStatusTranslationLong
-            : l10n.localVideoStatusTranslation;
-      });
-    }
-
-    try {
-      Future<Map<String, String>> translateOnce() {
-        return TranslationService.instance.translateCues(
-          sourceLocaleIdentifier: prepared.transcriptLanguage,
-          targetLocaleIdentifier: translationLanguage,
-          cues: cues,
-        );
-      }
-
-      try {
-        return await translateOnce();
-      } on TranslationException catch (error) {
-        if (error.code == 'translation_assets_not_installed') {
-          await TranslationService.instance.prepareTranslationAssets(
-            sourceLocaleIdentifier: prepared.transcriptLanguage,
-            targetLocaleIdentifier: translationLanguage,
-          );
-          return await translateOnce();
-        }
-        rethrow;
-      }
-    } on TranslationException {
-      return const {};
-    }
   }
 
   Future<int?> _loadVideoDurationMs(String path) async {

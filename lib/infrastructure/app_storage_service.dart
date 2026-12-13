@@ -16,6 +16,7 @@ enum StorageCategory {
   aiChats,
   directMessages,
   practice,
+  practiceVideos,
   other,
 }
 
@@ -106,19 +107,16 @@ class AppStorageService {
     if (_temporaryClipDirectory(file) != null) {
       return StorageCategory.temporaryAudio;
     }
+    if (_inside(p.join(support.path, 'local_practice_videos'), file)) {
+      return StorageCategory.practiceVideos;
+    }
     final parts = p.split(file);
     if (parts.contains('bantera_ai')) return StorageCategory.aiChats;
     if (parts.contains('chat_audio') ||
         name.startsWith('bantera_local_chat.sqlite')) {
       return StorageCategory.directMessages;
     }
-    if (parts.any(
-          [
-            'practice_audio_cache',
-            'local_practice_videos',
-            'compare_attempts',
-          ].contains,
-        ) ||
+    if (parts.any(['practice_audio_cache', 'compare_attempts'].contains) ||
         name.startsWith('bantera_local_practice.sqlite') ||
         name == 'saved_practice.json') {
       return StorageCategory.practice;

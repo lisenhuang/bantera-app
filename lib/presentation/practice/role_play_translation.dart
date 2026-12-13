@@ -158,6 +158,7 @@ class RolePlayTranslationAction extends StatefulWidget {
     required this.onChanged,
     required this.pause,
     this.enabled = true,
+    this.preferences,
   });
   final String source;
   final String? owner;
@@ -165,6 +166,7 @@ class RolePlayTranslationAction extends StatefulWidget {
   final ValueChanged<RolePlayTranslation?> onChanged;
   final Future<void> Function() pause;
   final bool enabled;
+  final PracticeTranslationPreferences? preferences;
 
   @override
   State<RolePlayTranslationAction> createState() =>
@@ -172,18 +174,101 @@ class RolePlayTranslationAction extends StatefulWidget {
 }
 
 class _RolePlayTranslationActionState extends State<RolePlayTranslationAction> {
+  PracticeTranslationPreferences get _preferences =>
+      widget.preferences ?? PracticeTranslationPreferences.instance;
   bool _choosing = false;
+  int _revision = 0;
+  String get _key =>
+      'role-play:${practiceTranslationLanguageKey(widget.source)}';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restore());
+  }
+
+  Future<void> _restore() async {
+    final owner = widget.owner;
+    final source = practiceTranslationLocale(widget.source);
+    if (!supportsBuiltInTranslation ||
+        source.isEmpty ||
+        isMaoriLanguage(source) ||
+        widget.value != null ||
+        owner == null) {
+      return;
+    }
+    final revision = _revision;
+    bool current() =>
+        mounted &&
+        revision == _revision &&
+        widget.owner == owner &&
+        practiceTranslationLocale(widget.source) == source &&
+        widget.value == null &&
+        ModalRoute.of(context)?.isCurrent == true;
+    try {
+      final target = await _preferences.visibleTarget(owner, _key);
+      if (target == null || !current()) return;
+      final options = await PracticeTranslationRoute.options(
+        source: source,
+        canContinue: current,
+      );
+      if (!current()) return;
+      final language = PracticeTranslationController.matching(options, target);
+      if (language == null || !language.isInstalled) return;
+      widget.onChanged(
+        RolePlayTranslation(
+          source: source,
+          language: language,
+          cache: RolePlayTranslationCache(owner),
+        ),
+      );
+    } catch (_) {
+      // Missing storage or language packs must never interrupt practice.
+    }
+  }
+
+  Future<void> _remember(String target, {required bool visible}) async {
+    final owner = widget.owner;
+    if (owner == null) return;
+    try {
+      await _preferences.saveWithVisibility(
+        owner,
+        _key,
+        target,
+        visible: visible,
+      );
+    } catch (_) {
+      if (!mounted || !_current) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(
+              context,
+            )!.practiceCouldNotSaveTranslationLanguage,
+          ),
+        ),
+      );
+    }
+  }
+
+  void _hide() {
+    _revision++;
+    final target = widget.value!.language.identifier;
+    widget.onChanged(null);
+    unawaited(_remember(target, visible: false));
+  }
+
   bool get _current =>
       mounted && widget.enabled && ModalRoute.of(context)?.isCurrent == true;
 
   Future<void> _choose() async {
     if (_choosing) return;
+    _revision++;
     setState(() => _choosing = true);
     final l = AppLocalizations.of(context)!;
     final owner = widget.owner;
     final source = practiceTranslationLocale(widget.source);
-    final key = 'role-play:${practiceTranslationLanguageKey(source)}';
-    final preferences = PracticeTranslationPreferences.instance;
+    final preferences = _preferences;
     try {
       final options = await PracticeTranslationRoute.options(
         source: source,
@@ -199,7 +284,7 @@ class _RolePlayTranslationActionState extends State<RolePlayTranslationAction> {
       String? saved = widget.value?.language.identifier;
       if (owner != null && saved == null) {
         try {
-          saved = await preferences.load(owner, key);
+          saved = await preferences.load(owner, _key);
         } catch (_) {
           // Language selection also works without local storage.
         }
@@ -248,16 +333,7 @@ class _RolePlayTranslationActionState extends State<RolePlayTranslationAction> {
           initial: widget.value,
         ),
       );
-      if (owner != null) {
-        try {
-          await preferences.save(owner, key, language.identifier);
-        } catch (_) {
-          if (!mounted || !_current) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l.practiceCouldNotSaveTranslationLanguage)),
-          );
-        }
-      }
+      await _remember(language.identifier, visible: true);
     } on TranslationException {
       if (!mounted || !_current) return;
       ScaffoldMessenger.of(
@@ -297,9 +373,7 @@ class _RolePlayTranslationActionState extends State<RolePlayTranslationAction> {
           IconButton(
             key: const ValueKey('role-hide-translation'),
             tooltip: '${l.mediaHide} · ${language.displayName}',
-            onPressed: widget.enabled && !_choosing
-                ? () => widget.onChanged(null)
-                : null,
+            onPressed: widget.enabled && !_choosing ? _hide : null,
             icon: const Icon(Icons.visibility_off_outlined),
           ),
       ],

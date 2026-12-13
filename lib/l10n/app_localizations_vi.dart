@@ -1426,10 +1426,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get localVideoDurationLabel => 'Thời lượng';
 
   @override
-  String get localVideoLongVideoWarning =>
-      'Video này dài hơn 3 phút nên Bantera có thể cần thêm thời gian để chuẩn bị lời thoại và bản dịch.';
-
-  @override
   String get localVideoStep2Title => '2. Ngôn ngữ chép lời';
 
   @override
@@ -1462,12 +1458,12 @@ class AppLocalizationsVi extends AppLocalizations {
       'Đang lưu video này vào thư viện luyện tập trên máy...';
 
   @override
-  String get localVideoStatusTranslationLong =>
-      'Đã chép lời xong. Bantera cũng đang chuẩn bị bản dịch sang ngôn ngữ bạn đã lưu, nên video dài này có thể mất thêm chút thời gian.';
+  String get localVideoStatusExtracting => 'Đang tách âm thanh';
 
   @override
-  String get localVideoStatusTranslation =>
-      'Đã chép lời xong. Đang chuẩn bị bản dịch sang ngôn ngữ bạn đã lưu...';
+  String localVideoStepRemaining(String time) {
+    return 'Bước này còn khoảng $time';
+  }
 
   @override
   String get localVideoPickerTitle => 'Chọn ngôn ngữ âm thanh';
@@ -2571,6 +2567,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get storageDm => 'Tin nhắn trực tiếp và bản ghi âm';
+
+  @override
+  String get storagePracticeVideos => 'Video luyện tập';
 
   @override
   String get storagePractice => 'Bài luyện đã lưu và nội dung tải về';

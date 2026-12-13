@@ -9,6 +9,25 @@ import WidgetKit
 @testable import Runner
 
 class RunnerTests: XCTestCase {
+  func testLocalVideoProgressTracksEachStageAndIgnoresInvalidOrLateBuffers() {
+    var stages: [String] = []
+    var positions: [Double] = []
+    let progress = BanteraLocalVideoProgress { stage, position, _ in
+      stages.append(stage)
+      positions.append(position)
+    }
+    progress.report("audio", seconds: 0, duration: 2608, now: 1)
+    progress.report("audio", seconds: 1, duration: 2608, now: 1.01)
+    progress.report("audio", seconds: 1304, duration: 2608, now: 2)
+    progress.report("audio", seconds: 5, duration: 2608, now: 3)
+    progress.report("audio", seconds: 2700, duration: 2608, now: 4)
+    progress.report("speech", seconds: 0, duration: 2608, now: 4.01)
+    progress.report("speech", seconds: .nan, duration: 2608, now: 5)
+    progress.report("speech", seconds: 300, duration: 2608, now: 6)
+    XCTAssertEqual(stages, ["audio", "audio", "audio", "speech", "speech"])
+    XCTAssertEqual(positions, [0, 1304, 2608, 0, 300])
+  }
+
   func testRolePlayTakeResolvesAliasedParentBeforeCreatingNewFile() throws {
     let fm = FileManager.default
     let root = fm.temporaryDirectory
