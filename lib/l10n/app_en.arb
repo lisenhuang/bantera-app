@@ -1212,8 +1212,6 @@
   "aiWaitingForReply": "Waiting for AI…",
   "aiCheckingVocabulary": "Checking your vocabulary…",
   "rolePlayPause": "Pause",
-  "rolePlayAdjust": "Adjust speaker turns",
-  "rolePlayAdjustHint": "Tick each line where a new speaker starts.",
   "rolePlayTitle": "Role-play",
   "rolePlayChooseRole": "Choose your role",
   "rolePlayChooseRoleDescription": "Take turns reading the long cues. Bantera plays the other lines from the dialogue.",

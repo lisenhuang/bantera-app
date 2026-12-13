@@ -2846,13 +2846,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get rolePlayPause => 'Jeda';
 
   @override
-  String get rolePlayAdjust => 'Atur giliran bicara';
-
-  @override
-  String get rolePlayAdjustHint =>
-      'Centang setiap baris saat pembicara berganti.';
-
-  @override
   String get rolePlayTitle => 'Bermain peran';
 
   @override

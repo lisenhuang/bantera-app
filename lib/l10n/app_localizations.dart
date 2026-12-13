@@ -5120,18 +5120,6 @@ abstract class AppLocalizations {
   /// **'Pause'**
   String get rolePlayPause;
 
-  /// No description provided for @rolePlayAdjust.
-  ///
-  /// In en, this message translates to:
-  /// **'Adjust speaker turns'**
-  String get rolePlayAdjust;
-
-  /// No description provided for @rolePlayAdjustHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tick each line where a new speaker starts.'**
-  String get rolePlayAdjustHint;
-
   /// No description provided for @rolePlayTitle.
   ///
   /// In en, this message translates to:

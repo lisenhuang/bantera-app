@@ -2919,13 +2919,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get rolePlayPause => 'Pause';
 
   @override
-  String get rolePlayAdjust => 'Sprecherwechsel anpassen';
-
-  @override
-  String get rolePlayAdjustHint =>
-      'Markiere jede Zeile, in der die Person wechselt.';
-
-  @override
   String get rolePlayTitle => 'Rollenspiel';
 
   @override

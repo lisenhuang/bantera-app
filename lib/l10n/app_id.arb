@@ -841,8 +841,6 @@
   "aiWaitingForReply": "Menunggu AI…",
   "aiCheckingVocabulary": "Memeriksa kosakatamu…",
   "rolePlayPause": "Jeda",
-  "rolePlayAdjust": "Atur giliran bicara",
-  "rolePlayAdjustHint": "Centang setiap baris saat pembicara berganti.",
   "rolePlayTitle": "Bermain peran",
   "rolePlayChooseRole": "Pilih peranmu",
   "rolePlayChooseRoleDescription": "Bacakan kalimat panjang secara bergantian. Bantera memutar kalimat lain dari dialog.",

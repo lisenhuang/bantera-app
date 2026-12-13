@@ -841,8 +841,6 @@
   "aiWaitingForReply": "Warten auf die KI…",
   "aiCheckingVocabulary": "Dein Wortschatz wird geprüft…",
   "rolePlayPause": "Pause",
-  "rolePlayAdjust": "Sprecherwechsel anpassen",
-  "rolePlayAdjustHint": "Markiere jede Zeile, in der die Person wechselt.",
   "rolePlayTitle": "Rollenspiel",
   "rolePlayChooseRole": "Wähle deine Rolle",
   "rolePlayChooseRoleDescription": "Lies die langen Dialogzeilen abwechselnd mit Bantera. Bantera spielt die Zeilen der anderen Rolle ab.",

@@ -2839,12 +2839,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get rolePlayPause => 'Tạm dừng';
 
   @override
-  String get rolePlayAdjust => 'Điều chỉnh lượt nói';
-
-  @override
-  String get rolePlayAdjustHint => 'Đánh dấu mỗi dòng khi đổi người nói.';
-
-  @override
   String get rolePlayTitle => 'Nhập vai';
 
   @override

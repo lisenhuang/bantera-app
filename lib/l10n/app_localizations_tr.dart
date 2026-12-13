@@ -2843,12 +2843,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rolePlayPause => 'Duraklat';
 
   @override
-  String get rolePlayAdjust => 'Konuşma sırasını ayarla';
-
-  @override
-  String get rolePlayAdjustHint => 'Konuşmacının değiştiği satırları işaretle.';
-
-  @override
   String get rolePlayTitle => 'Rol yapma';
 
   @override

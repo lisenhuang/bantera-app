@@ -2817,12 +2817,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get rolePlayPause => 'หยุดชั่วคราว';
 
   @override
-  String get rolePlayAdjust => 'ปรับช่วงการพูด';
-
-  @override
-  String get rolePlayAdjustHint => 'ทำเครื่องหมายบรรทัดที่เปลี่ยนผู้พูด';
-
-  @override
   String get rolePlayTitle => 'สวมบทบาท';
 
   @override

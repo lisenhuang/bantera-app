@@ -2931,13 +2931,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get rolePlayPause => 'Pauza';
 
   @override
-  String get rolePlayAdjust => 'Dostosuj kolejność wypowiedzi';
-
-  @override
-  String get rolePlayAdjustHint =>
-      'Zaznacz każdy wiersz, w którym zmienia się rozmówca.';
-
-  @override
   String get rolePlayTitle => 'Odgrywanie ról';
 
   @override

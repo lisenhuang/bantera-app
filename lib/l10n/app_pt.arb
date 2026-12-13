@@ -841,8 +841,6 @@
   "aiWaitingForReply": "Aguardando a IA…",
   "aiCheckingVocabulary": "Consultando seu vocabulário…",
   "rolePlayPause": "Pausar",
-  "rolePlayAdjust": "Ajustar turnos de fala",
-  "rolePlayAdjustHint": "Marque cada linha em que muda a pessoa que fala.",
   "rolePlayTitle": "Interpretação de papéis",
   "rolePlayChooseRole": "Escolha seu papel",
   "rolePlayChooseRoleDescription": "Revezem-se na leitura das falas longas. O Bantera reproduz as outras falas do diálogo.",

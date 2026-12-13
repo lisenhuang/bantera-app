@@ -2725,12 +2725,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rolePlayPause => '일시 정지';
 
   @override
-  String get rolePlayAdjust => '말하는 순서 조정';
-
-  @override
-  String get rolePlayAdjustHint => '화자가 바뀌는 줄에 체크하세요.';
-
-  @override
   String get rolePlayTitle => '역할극';
 
   @override

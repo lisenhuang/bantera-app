@@ -841,8 +841,6 @@
   "aiWaitingForReply": "Очікування відповіді ШІ…",
   "aiCheckingVocabulary": "Перевіряємо ваш словник…",
   "rolePlayPause": "Пауза",
-  "rolePlayAdjust": "Налаштувати репліки",
-  "rolePlayAdjustHint": "Позначте рядки, де змінюється мовець.",
   "rolePlayTitle": "Рольова гра",
   "rolePlayChooseRole": "Виберіть роль",
   "rolePlayChooseRoleDescription": "Читайте довгі репліки по черзі. Bantera відтворює решту реплік діалогу.",

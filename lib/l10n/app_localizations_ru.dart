@@ -2918,12 +2918,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rolePlayPause => 'Пауза';
 
   @override
-  String get rolePlayAdjust => 'Настроить реплики';
-
-  @override
-  String get rolePlayAdjustHint => 'Отметьте строки, где меняется говорящий.';
-
-  @override
   String get rolePlayTitle => 'Ролевая игра';
 
   @override

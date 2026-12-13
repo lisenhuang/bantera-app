@@ -841,8 +841,6 @@
   "aiWaitingForReply": "En attente de l’IA…",
   "aiCheckingVocabulary": "Consultation de votre vocabulaire…",
   "rolePlayPause": "Pause",
-  "rolePlayAdjust": "Ajuster les tours de parole",
-  "rolePlayAdjustHint": "Cochez chaque ligne où la personne qui parle change.",
   "rolePlayTitle": "Jeu de rôle",
   "rolePlayChooseRole": "Choisissez votre rôle",
   "rolePlayChooseRoleDescription": "Lisez à tour de rôle les répliques longues. Bantera joue les autres répliques du dialogue.",

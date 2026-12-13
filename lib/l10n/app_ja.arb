@@ -876,8 +876,6 @@
   "aiWaitingForReply": "AIの返答を待っています…",
   "aiCheckingVocabulary": "単語帳を確認しています…",
   "rolePlayPause": "一時停止",
-  "rolePlayAdjust": "話者の交代を調整",
-  "rolePlayAdjustHint": "話者が変わる行にチェックを入れてください。",
   "rolePlayTitle": "ロールプレイ",
   "rolePlayChooseRole": "役を選ぶ",
   "rolePlayChooseRoleDescription": "長いセリフを交互に読みます。Banteraが相手役のセリフを再生します。",

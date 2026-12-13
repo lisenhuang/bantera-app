@@ -2697,12 +2697,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rolePlayPause => '暂停';
 
   @override
-  String get rolePlayAdjust => '调整对话轮次';
-
-  @override
-  String get rolePlayAdjustHint => '勾选每次更换说话人的起始行。';
-
-  @override
   String get rolePlayTitle => '角色扮演';
 
   @override
@@ -5498,12 +5492,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rolePlayPause => '暫停';
-
-  @override
-  String get rolePlayAdjust => '調整對話輪次';
-
-  @override
-  String get rolePlayAdjustHint => '勾選每次更換說話者的起始行。';
 
   @override
   String get rolePlayTitle => '角色扮演';

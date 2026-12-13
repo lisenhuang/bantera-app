@@ -2910,12 +2910,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rolePlayPause => 'Pause';
 
   @override
-  String get rolePlayAdjust => 'Adjust speaker turns';
-
-  @override
-  String get rolePlayAdjustHint => 'Tick each line where a new speaker starts.';
-
-  @override
   String get rolePlayTitle => 'Role-play';
 
   @override

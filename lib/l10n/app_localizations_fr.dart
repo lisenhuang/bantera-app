@@ -2925,13 +2925,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rolePlayPause => 'Pause';
 
   @override
-  String get rolePlayAdjust => 'Ajuster les tours de parole';
-
-  @override
-  String get rolePlayAdjustHint =>
-      'Cochez chaque ligne où la personne qui parle change.';
-
-  @override
   String get rolePlayTitle => 'Jeu de rôle';
 
   @override

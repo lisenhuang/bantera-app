@@ -289,7 +289,7 @@ void main() {
         ),
       )!;
       final lesson = load();
-      expect(lesson.adjustable, isFalse);
+      expect(lesson.needsTurnDetection, isFalse);
       expect(lesson.cues, hasLength(10));
       expect(
         lesson.cues.expand((c) => c.originalText.split('\n')),
@@ -307,7 +307,7 @@ void main() {
         );
       }
       // An edited upload must be analysed again.
-      expect(load(shift: 100).adjustable, isTrue);
+      expect(load(shift: 100).needsTurnDetection, isTrue);
     },
   );
 
@@ -320,12 +320,12 @@ void main() {
     final d = RolePlayDialogue.fromMedia(media)!;
     expect(d.cues.map((c) => c.originalText), ['Hello. How are you?', 'Fine.']);
     expect(d.cues.first.endTimeMs, 1800);
-    expect(d.adjustable, isFalse);
+    expect(d.needsTurnDetection, isFalse);
     final legacy = RolePlayDialogue.fromMedia(
       _media(cues: media.cues, dialogueLines: ['Unrelated', 'Fine.']),
     )!;
     expect(legacy.cues, hasLength(3));
-    expect(legacy.adjustable, isTrue);
+    expect(legacy.needsTurnDetection, isTrue);
     expect(
       legacy.group({0, 2000}).cues.first.originalText,
       'Hello.\nHow are you?',

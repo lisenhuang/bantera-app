@@ -876,8 +876,6 @@
   "aiWaitingForReply": "AI 응답을 기다리는 중…",
   "aiCheckingVocabulary": "단어장을 확인하는 중…",
   "rolePlayPause": "일시 정지",
-  "rolePlayAdjust": "말하는 순서 조정",
-  "rolePlayAdjustHint": "화자가 바뀌는 줄에 체크하세요.",
   "rolePlayTitle": "역할극",
   "rolePlayChooseRole": "역할 선택",
   "rolePlayChooseRoleDescription": "긴 대사를 번갈아 읽어 보세요. Bantera가 상대 역할의 대사를 재생합니다.",

@@ -841,8 +841,6 @@
   "aiWaitingForReply": "กำลังรอ AI…",
   "aiCheckingVocabulary": "กำลังตรวจสอบคำศัพท์ของคุณ…",
   "rolePlayPause": "หยุดชั่วคราว",
-  "rolePlayAdjust": "ปรับช่วงการพูด",
-  "rolePlayAdjustHint": "ทำเครื่องหมายบรรทัดที่เปลี่ยนผู้พูด",
   "rolePlayTitle": "สวมบทบาท",
   "rolePlayChooseRole": "เลือกบทบาทของคุณ",
   "rolePlayChooseRoleDescription": "ผลัดกันอ่านประโยคยาว ๆ โดย Bantera จะเล่นเสียงประโยคของอีกฝ่ายในบทสนทนา",

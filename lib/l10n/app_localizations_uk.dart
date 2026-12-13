@@ -2916,12 +2916,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rolePlayPause => 'Пауза';
 
   @override
-  String get rolePlayAdjust => 'Налаштувати репліки';
-
-  @override
-  String get rolePlayAdjustHint => 'Позначте рядки, де змінюється мовець.';
-
-  @override
   String get rolePlayTitle => 'Рольова гра';
 
   @override

@@ -2709,12 +2709,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rolePlayPause => '一時停止';
 
   @override
-  String get rolePlayAdjust => '話者の交代を調整';
-
-  @override
-  String get rolePlayAdjustHint => '話者が変わる行にチェックを入れてください。';
-
-  @override
   String get rolePlayTitle => 'ロールプレイ';
 
   @override

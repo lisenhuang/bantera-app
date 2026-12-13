@@ -841,8 +841,6 @@
   "aiWaitingForReply": "Yapay zekâ yanıtı bekleniyor…",
   "aiCheckingVocabulary": "Kelime listeniz kontrol ediliyor…",
   "rolePlayPause": "Duraklat",
-  "rolePlayAdjust": "Konuşma sırasını ayarla",
-  "rolePlayAdjustHint": "Konuşmacının değiştiği satırları işaretle.",
   "rolePlayTitle": "Rol yapma",
   "rolePlayChooseRole": "Rolünü seç",
   "rolePlayChooseRoleDescription": "Uzun replikleri sırayla okuyun. Bantera diyalogdaki diğer replikleri çalar.",

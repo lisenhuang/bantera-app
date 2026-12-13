@@ -841,8 +841,6 @@
   "aiWaitingForReply": "等待 AI 回覆…",
   "aiCheckingVocabulary": "正在查看你的詞彙…",
   "rolePlayPause": "暫停",
-  "rolePlayAdjust": "調整對話輪次",
-  "rolePlayAdjustHint": "勾選每次更換說話者的起始行。",
   "rolePlayTitle": "角色扮演",
   "rolePlayChooseRole": "選擇你的角色",
   "rolePlayChooseRoleDescription": "輪流朗讀長台詞。Bantera 會播放對話中另一方的台詞。",

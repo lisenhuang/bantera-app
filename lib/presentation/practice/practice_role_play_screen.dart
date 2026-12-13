@@ -100,8 +100,6 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
       widget.history!.owner == _ownerId &&
       _ownerId == widget.activity.accountId;
   bool _resolving = false;
-  bool _reviewTurns = false;
-  late final _starts = widget.dialogue.cues.map((c) => c.startTimeMs).toSet();
   late RolePlayDialogue _dialogue = widget.dialogue;
   final _skipped = <int>{};
   final _matches = <int, Set<int>>{};
@@ -135,7 +133,7 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
       _loadingHistory = true;
       unawaited(_loadHistory());
     }
-    if (widget.dialogue.adjustable && widget.detectTurns != null) {
+    if (widget.dialogue.needsTurnDetection && widget.detectTurns != null) {
       _resolving = true;
       unawaited(_resolveTurns());
     }
@@ -247,10 +245,16 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
           onTranslationChanged: (value) {
             if (!mounted) return;
             _translation?.dispose();
-            setState(() => _translation = value == null ? null : RolePlayTranslation(
-              source: widget.locale, language: value.language,
-              cache: value.cache, initial: value,
-            ));
+            setState(
+              () => _translation = value == null
+                  ? null
+                  : RolePlayTranslation(
+                      source: widget.locale,
+                      language: value.language,
+                      cache: value.cache,
+                      initial: value,
+                    ),
+            );
           },
         ),
       ),
@@ -334,8 +338,7 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
     ];
   }
 
-  // Resolve once, before showing either role. A late decoder result must
-  // never change a manual correction or switch roles during practice.
+  // Resolve once so the speaker assignment stays fixed during practice.
   Future<void> _resolveTurns() async {
     final source = widget.dialogue;
     Set<int>? detected;
@@ -344,7 +347,7 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
         const Duration(seconds: 10),
       );
     } catch (_) {
-      // Unsupported recordings still have editable subtitle boundaries.
+      // Keep the original cues if the recording cannot be analysed.
     }
     if (!mounted) return;
     final starts = detected;
@@ -352,13 +355,11 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
       if (starts != null &&
           starts.length >= 2 &&
           starts.contains(source.cues.first.startTimeMs) &&
-          _starts.containsAll(starts)) {
-        _starts
-          ..clear()
-          ..addAll(starts);
-        _dialogue = source.group(_starts);
-      } else {
-        _reviewTurns = true;
+          source.cues
+              .map((cue) => cue.startTimeMs)
+              .toSet()
+              .containsAll(starts)) {
+        _dialogue = source.group(starts);
       }
       _resolving = false;
     });
@@ -877,10 +878,6 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
         ],
       ),
     ),
-    if (widget.dialogue.adjustable) ...[
-      const SizedBox(height: 8),
-      _adjustTurns(l10n),
-    ],
     if (_canRecord)
       SwitchListTile.adaptive(
         contentPadding: EdgeInsets.zero,
@@ -1027,52 +1024,6 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
           fontWeight: FontWeight.bold,
         ),
       ),
-    );
-  }
-
-  Widget _adjustTurns(AppLocalizations l) {
-    final source = widget.dialogue.cues;
-    final roles = <int>[];
-    var role = 0;
-    for (final cue in source) {
-      if (roles.isNotEmpty && _starts.contains(cue.startTimeMs)) {
-        role = 1 - role;
-      }
-      roles.add(role);
-    }
-    return ExpansionTile(
-      initiallyExpanded: _reviewTurns,
-      leading: const Icon(Icons.tune_rounded),
-      title: Text(l.rolePlayAdjust),
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Text(l.rolePlayAdjustHint),
-        ),
-        for (final (i, cue) in source.indexed)
-          CheckboxListTile(
-            key: ValueKey('role-boundary-$i'),
-            value: _starts.contains(cue.startTimeMs),
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(cue.originalText),
-            subtitle: Text(
-              roles[i] == _role ? l.rolePlayYourTurn : l.rolePlayPartnerTurn,
-            ),
-            onChanged:
-                i == 0 ||
-                    (_starts.length == 2 && _starts.contains(cue.startTimeMs))
-                ? null
-                : (value) => setState(() {
-                    if (value == true) {
-                      _starts.add(cue.startTimeMs);
-                    } else {
-                      _starts.remove(cue.startTimeMs);
-                    }
-                    _dialogue = widget.dialogue.group(_starts);
-                    _translation?.focus(_cues, 0);
-                  }),
-          ),
-      ],
     );
   }
 

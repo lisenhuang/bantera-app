@@ -195,7 +195,7 @@ void main() {
   }
 
   testWidgets(
-    'Practice menu opens video directly and closing playback restores Practice',
+    'Practice menu opens video directly and Back returns to video history before Practice',
     (tester) async {
       final observer = PracticeRouteObserver();
       await tester.pumpWidget(
@@ -229,6 +229,11 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       await done;
+      expect(setup, findsOneWidget);
+      expect(find.text('Practice History'), findsOneWidget);
+      expect(find.byType(QuickPracticeScreen), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(setup, findsNothing);
       expect(tester.state(find.byType(QuickPracticeScreen)), same(practice));
       expect(find.text('Where is the station?'), findsOneWidget);

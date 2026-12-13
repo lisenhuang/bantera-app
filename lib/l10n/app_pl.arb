@@ -841,8 +841,6 @@
   "aiWaitingForReply": "Oczekiwanie na AI…",
   "aiCheckingVocabulary": "Sprawdzanie Twojego słownictwa…",
   "rolePlayPause": "Pauza",
-  "rolePlayAdjust": "Dostosuj kolejność wypowiedzi",
-  "rolePlayAdjustHint": "Zaznacz każdy wiersz, w którym zmienia się rozmówca.",
   "rolePlayTitle": "Odgrywanie ról",
   "rolePlayChooseRole": "Wybierz swoją rolę",
   "rolePlayChooseRoleDescription": "Czytajcie na zmianę długie kwestie. Bantera odtwarza pozostałe kwestie dialogu.",

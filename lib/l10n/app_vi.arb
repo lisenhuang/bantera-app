@@ -841,8 +841,6 @@
   "aiWaitingForReply": "Đang chờ AI…",
   "aiCheckingVocabulary": "Đang kiểm tra từ vựng của bạn…",
   "rolePlayPause": "Tạm dừng",
-  "rolePlayAdjust": "Điều chỉnh lượt nói",
-  "rolePlayAdjustHint": "Đánh dấu mỗi dòng khi đổi người nói.",
   "rolePlayTitle": "Nhập vai",
   "rolePlayChooseRole": "Chọn vai của bạn",
   "rolePlayChooseRoleDescription": "Thay phiên nhau đọc các câu thoại dài. Bantera phát những câu thoại của vai còn lại.",

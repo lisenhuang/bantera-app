@@ -1033,52 +1033,52 @@ void main() {
     });
   }
 
-  testWidgets('late detection cannot override manual speaker boundaries', (
-    tester,
-  ) async {
-    final audio = _DialogueAudio();
-    final pending = Completer<Set<int>?>();
-    await tester.pumpWidget(
-      _app(_screen(audio, detectTurns: (_) => pending.future)),
-    );
-    await tester.pump(const Duration(seconds: 11));
-    await tester.pumpAndSettle();
-    final boundary = find.byKey(const ValueKey('role-boundary-1'));
-    await tester.ensureVisible(boundary);
-    await tester.pumpAndSettle();
-    await tester.tap(boundary);
-    await tester.pumpAndSettle();
-    pending.complete({0, 1500});
-    await tester.pumpAndSettle();
-    expect(tester.widget<CheckboxListTile>(boundary).value, isFalse);
-    await tester.ensureVisible(find.text(_l10n.rolePlayStart));
-    await tester.pumpAndSettle();
-    await _tap(tester, _l10n.rolePlayStart);
-    expect(find.text(_l10n.rolePlayProgress(1, 3)), findsOneWidget);
-  });
+  testWidgets(
+    'a timeout keeps the original cues without opening a turn editor',
+    (tester) async {
+      final audio = _DialogueAudio();
+      final pending = Completer<Set<int>?>();
+      await tester.pumpWidget(
+        _app(_screen(audio, detectTurns: (_) => pending.future)),
+      );
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExpansionTile), findsNothing);
+      expect(find.byType(CheckboxListTile), findsNothing);
+      expect(find.text(_l10n.rolePlayFirstRole), findsOneWidget);
+      expect(find.text(_l10n.rolePlaySecondRole), findsOneWidget);
+      await _tap(tester, _l10n.rolePlayStart);
+      pending.complete({0, 1500});
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.rolePlayProgress(1, 4)), findsOneWidget);
+      audio.sessions.single(_script.first, true);
+      await tester.pumpAndSettle();
+      expect(audio.playedCues.single, (id: '1', nextCueStartMs: 3000));
+    },
+  );
 
-  testWidgets('custom turn boundaries determine both audio range and speaker', (
-    tester,
-  ) async {
-    final audio = _DialogueAudio();
-    await tester.pumpWidget(_app(_screen(audio)));
-    await _tap(tester, _l10n.rolePlaySecondRole);
-    await _tap(tester, _l10n.rolePlayAdjust);
-    final box = find.byKey(const ValueKey('role-boundary-1'));
-    await tester.ensureVisible(box);
-    await tester.pumpAndSettle();
-    await tester.tap(box);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text(_l10n.rolePlayStart));
-    await tester.pumpAndSettle();
-    await _tap(tester, _l10n.rolePlayStart);
-    expect(audio.playedCues.single, (id: '0', nextCueStartMs: 3000));
-    expect(find.text(_l10n.rolePlayProgress(1, 3)), findsOneWidget);
-    audio.lineEndings.single.complete();
-    await tester.pumpAndSettle();
-    expect(find.text(_l10n.rolePlayProgress(2, 3)), findsOneWidget);
-    expect(audio.sessions, hasLength(1));
-  });
+  testWidgets(
+    'detected turns set the audio range and speaker without manual controls',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(
+        _app(_screen(audio, detectTurns: (_) async => {0, 3000, 4500})),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ExpansionTile), findsNothing);
+      expect(find.byType(CheckboxListTile), findsNothing);
+      await _tap(tester, _l10n.rolePlaySecondRole);
+      await tester.ensureVisible(find.text(_l10n.rolePlayStart));
+      await tester.pumpAndSettle();
+      await _tap(tester, _l10n.rolePlayStart);
+      expect(audio.playedCues.single, (id: '0', nextCueStartMs: 3000));
+      expect(find.text(_l10n.rolePlayProgress(1, 3)), findsOneWidget);
+      audio.lineEndings.single.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.rolePlayProgress(2, 3)), findsOneWidget);
+      expect(audio.sessions, hasLength(1));
+    },
+  );
 
   testWidgets(
     'shows the whole dialogue, marks exact words and waits for the ending',

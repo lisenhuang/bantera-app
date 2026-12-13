@@ -22,14 +22,9 @@ class LocalVideoPracticeScreen extends StatefulWidget {
 
   final LocalPracticeRepository? repository;
 
-  /// Close setup too when the learner leaves playback, preserving the
-  /// original Practice route and its current exercise.
-  static Future<void> openPlayer(BuildContext context, WidgetBuilder builder) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
-    if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
-      Navigator.of(context).pop();
-    }
-  }
+  /// Keep the list underneath both newly prepared and reopened videos.
+  static Future<void> openPlayer(BuildContext context, WidgetBuilder builder) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
 
   @override
   State<LocalVideoPracticeScreen> createState() =>
@@ -38,6 +33,7 @@ class LocalVideoPracticeScreen extends StatefulWidget {
 
 class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
   final ImagePicker _imagePicker = ImagePicker();
+  final _scroll = ScrollController();
 
   LocalPracticeRepository get _repository =>
       widget.repository ?? LocalPracticeRepository.instance;
@@ -64,6 +60,12 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
   }
 
   @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -74,6 +76,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
         title: Text(l10n.practiceLocalVideoTitle),
       ),
       body: ListView(
+        controller: _scroll,
         padding: const EdgeInsets.all(20),
         children: [
           Text(
@@ -339,12 +342,14 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
     }
   }
 
-  Future<void> _playVideo(LocalPracticeVideo video) {
+  Future<void> _playVideo(LocalPracticeVideo video) async {
     final mediaItem = video.toMediaItem(creator: _currentCreator());
-    return LocalVideoPracticeScreen.openPlayer(
+    await LocalVideoPracticeScreen.openPlayer(
       context,
       (_) => PracticePlayerScreen(mediaItem: mediaItem),
     );
+    // Saving and reopening both move this video to the top of history.
+    if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
   }
 
   bool get _canPractice =>
@@ -453,6 +458,12 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
         return;
       }
 
+      // The saved entry replaces the draft. Avoid transcribing it again on Back.
+      setState(() {
+        _selectedVideo = null;
+        _selectedVideoBytes = null;
+        _selectedVideoDurationMs = null;
+      });
       await _playVideo(savedVideo);
     } on VideoProcessingException catch (error) {
       if (!mounted) {

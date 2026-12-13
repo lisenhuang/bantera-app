@@ -8,11 +8,15 @@ import '../models/models.dart';
 const int rolePlayPassPercent = 70;
 
 class RolePlayDialogue {
-  RolePlayDialogue._(this.cues, this.timings, {this.adjustable = false});
+  RolePlayDialogue._(
+    this.cues,
+    this.timings, {
+    this.needsTurnDetection = false,
+  });
 
   final List<Cue> cues;
   final List<WordTiming> timings;
-  final bool adjustable;
+  final bool needsTurnDetection;
   int roleForCue(int index) => index % 2;
 
   static final _speakableText = RegExp(r'[\p{L}\p{N}]', unicode: true);
@@ -81,7 +85,7 @@ class RolePlayDialogue {
     final source = RolePlayDialogue._(
       List.unmodifiable(cues),
       media.wordTiming ?? const [],
-      adjustable: cues.length > 2,
+      needsTurnDetection: cues.length > 2,
     );
     final verified = _verifiedTracks[media.id];
     if (verified != null) {
