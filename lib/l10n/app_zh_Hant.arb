@@ -182,6 +182,7 @@
   "chatNotificationUpdateFailed": "無法更新聊天通知，請重試。",
   "savedTitle": "已儲存的媒體",
   "generateWithAiTitle": "以 AI 生成",
+  "practiceWithVideo": "用影片練習",
   "practiceLocalVideoTitle": "練習本機影片",
   "uploadVideoTitle": "上載影片",
   "lessonDetailsTitle": "課堂詳情",

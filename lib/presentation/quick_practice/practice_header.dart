@@ -10,6 +10,8 @@ class PracticeHeader extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.onSavePractice,
     this.onSavedPractice,
+    this.showVideoPractice = false,
+    this.onVideoPractice,
     this.onTranslationLanguage,
     this.showAdminDelete = false,
     this.onAdminDelete,
@@ -24,6 +26,8 @@ class PracticeHeader extends StatelessWidget implements PreferredSizeWidget {
   final Widget? levelMenu;
   final VoidCallback? onSavePractice;
   final VoidCallback? onSavedPractice;
+  final bool showVideoPractice;
+  final VoidCallback? onVideoPractice;
   final VoidCallback? onTranslationLanguage;
   final bool showAdminDelete;
   final VoidCallback? onAdminDelete;
@@ -174,6 +178,7 @@ class PracticeHeader extends StatelessWidget implements PreferredSizeWidget {
           enabled:
               onSavePractice != null ||
               onSavedPractice != null ||
+              onVideoPractice != null ||
               onTranslationLanguage != null ||
               showAdminDelete,
           tooltip: l.more,
@@ -188,6 +193,8 @@ class PracticeHeader extends StatelessWidget implements PreferredSizeWidget {
                 onSavePractice?.call();
               case 'saved':
                 onSavedPractice?.call();
+              case 'video':
+                onVideoPractice?.call();
               case 'admin-delete':
                 onAdminDelete?.call();
               case 'translation':
@@ -210,6 +217,15 @@ class PracticeHeader extends StatelessWidget implements PreferredSizeWidget {
               enabled: onSavedPractice != null,
               child: _menuLabel(Icons.bookmarks_outlined, l.quickSaved),
             ),
+            if (showVideoPractice)
+              PopupMenuItem(
+                value: 'video',
+                enabled: onVideoPractice != null,
+                child: _menuLabel(
+                  Icons.video_library_outlined,
+                  l.practiceWithVideo,
+                ),
+              ),
             if (showAdminDelete)
               PopupMenuItem(
                 value: 'admin-delete',

@@ -182,6 +182,7 @@
   "chatNotificationUpdateFailed": "Не удалось изменить уведомления чатов. Попробуй ещё раз.",
   "savedTitle": "Сохранённое",
   "generateWithAiTitle": "Создать с ИИ",
+  "practiceWithVideo": "Практика с видео",
   "practiceLocalVideoTitle": "Практика с видео на iPhone",
   "uploadVideoTitle": "Загрузить видео",
   "lessonDetailsTitle": "Об уроке",

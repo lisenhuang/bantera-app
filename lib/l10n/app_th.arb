@@ -182,6 +182,7 @@
   "chatNotificationUpdateFailed": "ไม่สามารถอัปเดตการแจ้งเตือนแชทได้ โปรดลองอีกครั้ง",
   "savedTitle": "สื่อที่บันทึกไว้",
   "generateWithAiTitle": "สร้างด้วย AI",
+  "practiceWithVideo": "ฝึกด้วยวิดีโอ",
   "practiceLocalVideoTitle": "ฝึกกับวิดีโอในเครื่อง",
   "uploadVideoTitle": "อัปโหลดวิดีโอ",
   "lessonDetailsTitle": "รายละเอียดบทเรียน",

@@ -1,0 +1,171 @@
+import 'package:app/domain/models/models.dart';
+import 'package:app/infrastructure/local_practice_repository.dart';
+import 'package:app/l10n/app_localizations.dart';
+import 'package:app/presentation/create/local_video_practice_screen.dart';
+import 'package:app/presentation/practice/practice_player_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+LocalPracticeVideo saved(String title) => LocalPracticeVideo(
+  id: 'local-practice-$title',
+  title: title,
+  transcriptPreview: 'Hello',
+  spokenLanguage: 'EN',
+  accent: 'English',
+  durationMs: 65000,
+  cueCount: 1,
+  fileSizeBytes: 8192,
+  localVideoPath: '/saved/$title.mov',
+  translatedLanguage: 'fr',
+  createdAt: DateTime(2026, 1, 1),
+  updatedAt: DateTime(2026, 1, 1),
+  lastOpenedAt: null,
+  description: '',
+  transcriptionSource: 'On device',
+  cues: [
+    Cue(
+      id: 'cue',
+      startTimeMs: 0,
+      endTimeMs: 1000,
+      originalText: 'Hello',
+      translatedText: 'Bonjour',
+    ),
+  ],
+);
+
+class _History extends ChangeNotifier implements LocalPracticeRepository {
+  @override
+  final List<LocalPracticeVideo> videos = [
+    saved('Recent'),
+    saved('Older'),
+    saved('First'),
+  ];
+  final deleted = <String>[];
+  final opened = <String>[];
+  bool missing = false;
+  int loads = 0;
+  @override
+  bool get isLoading => false;
+  @override
+  String? errorMessage;
+
+  @override
+  Future<void> refreshForCurrentUser({bool showLoadingState = true}) async {
+    loads++;
+    notifyListeners();
+  }
+
+  @override
+  Future<LocalPracticeVideo> openVideo(String id) async {
+    opened.add(id);
+    if (missing) throw const LocalPracticeRepositoryException('Missing video');
+    return videos.singleWhere((v) => v.id == id);
+  }
+
+  @override
+  Future<void> deleteVideo(String id) async {
+    deleted.add(id);
+    videos.removeWhere((v) => v.id == id);
+    notifyListeners();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Routes extends NavigatorObserver {
+  late MaterialPageRoute<dynamic> last;
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is MaterialPageRoute) last = route;
+  }
+}
+
+void main() {
+  late _History repo;
+  late _Routes routes;
+
+  Future<void> mount(WidgetTester tester) async {
+    repo = _History();
+    routes = _Routes();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [routes],
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: LocalVideoPracticeScreen(repository: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.loads, 1);
+    expect(find.text('Practice History'), findsOneWidget);
+  }
+
+  testWidgets(
+    'shows recent videos and expands to older videos. Only confirmed item is deleted',
+    (tester) async {
+      await mount(tester);
+      expect(find.text('Recent'), findsOneWidget);
+      expect(find.text('First'), findsNothing);
+      await tester.tap(find.byIcon(Icons.expand_more));
+      await tester.pumpAndSettle();
+      expect(find.text('First'), findsOneWidget);
+
+      final delete = find.descendant(
+        of: find.byKey(const ValueKey('local-practice-Older')),
+        matching: find.byIcon(Icons.delete_outline_rounded),
+      );
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('"Older"'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(repo.deleted, isEmpty);
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(repo.deleted, ['local-practice-Older']);
+      expect(repo.opened, isEmpty);
+      expect(find.text('Older'), findsNothing);
+      expect(find.text('First'), findsOneWidget);
+      expect(find.text('Recent'), findsOneWidget);
+      expect(find.byIcon(Icons.video_library_outlined), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'opens the existing local player with saved cues and translations',
+    (tester) async {
+      await mount(tester);
+      final setup = tester.element(find.byType(LocalVideoPracticeScreen));
+      await tester.tap(find.text('Recent'));
+      await tester.idle();
+      expect(repo.opened, ['local-practice-Recent']);
+      // Inspect the actual route before the native video plugin mounts.
+      final player = routes.last.builder(setup) as PracticePlayerScreen;
+      expect(player.mediaItem.localVideoPath, '/saved/Recent.mov');
+      expect(player.mediaItem.cues.single.translatedText, 'Bonjour');
+      expect(repo.deleted, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'a missing file allows retry and deleting the last item shows the empty state',
+    (tester) async {
+      await mount(tester);
+      repo.missing = true;
+      repo.videos.removeRange(1, 3);
+      await tester.tap(find.text('Recent'));
+      await tester.pumpAndSettle();
+      expect(find.text('Missing video'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('without retranscribing'), findsOneWidget);
+      expect(find.byIcon(Icons.video_library_outlined), findsOneWidget);
+    },
+  );
+}

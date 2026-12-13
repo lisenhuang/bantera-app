@@ -182,6 +182,7 @@
   "chatNotificationUpdateFailed": "No se pudieron actualizar las notificaciones de chat. Inténtalo de nuevo.",
   "savedTitle": "Contenido guardado",
   "generateWithAiTitle": "Generar con IA",
+  "practiceWithVideo": "Practicar con un video",
   "practiceLocalVideoTitle": "Practicar con video local",
   "uploadVideoTitle": "Subir video",
   "lessonDetailsTitle": "Detalles de la lección",

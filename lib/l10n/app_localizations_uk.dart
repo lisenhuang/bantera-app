@@ -604,6 +604,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get generateWithAiTitle => 'Створити за допомогою ШІ';
 
   @override
+  String get practiceWithVideo => 'Практика з відео';
+
+  @override
   String get practiceLocalVideoTitle => 'Практика з власним відео';
 
   @override

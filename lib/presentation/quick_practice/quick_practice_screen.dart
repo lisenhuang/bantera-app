@@ -7,6 +7,7 @@ import 'practice_pronunciation_text.dart';
 import '../../core/practice_review_service.dart';
 import 'practice_level_celebration.dart';
 import '../../core/apple_system_version.dart';
+import '../create/local_video_practice_screen.dart';
 import '../discover/discover_screen.dart';
 import '../../infrastructure/learning_language_catalog.dart';
 import 'practice_transcript_feedback.dart';
@@ -34,6 +35,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
@@ -1611,6 +1613,37 @@ class _QuickPracticeScreenState extends State<QuickPracticeScreen>
     }
   }
 
+  // The transcription bridge is iPhone/iPad only.
+  bool get _videoAvailable =>
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      supportsOnDevicePracticeVideo;
+
+  bool get _canOpenVideo =>
+      _videoAvailable &&
+      !_recording &&
+      !_busy &&
+      !_confirmingNext &&
+      !_callActive;
+
+  Future<void> _openVideoPractice() async {
+    // The popup temporarily covers Practice in the route observer.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !widget.active || !_canOpenVideo) return;
+    await _stopAudio();
+    if (!mounted ||
+        !widget.active ||
+        !_canOpenVideo ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/practice/video'),
+        builder: (_) => const LocalVideoPracticeScreen(),
+      ),
+    );
+  }
+
   bool _openingDialogues = false;
   bool get _canOpenDialogues =>
       widget.active &&
@@ -1991,6 +2024,8 @@ class _QuickPracticeScreenState extends State<QuickPracticeScreen>
             _owner == null || _saving || _recording || _busy || _confirmingNext
             ? null
             : _openSavedPractice,
+        showVideoPractice: _videoAvailable,
+        onVideoPractice: _canOpenVideo ? _openVideoPractice : null,
         showAdminDelete: AuthSessionNotifier.instance.session?.isAdmin == true,
         onAdminDelete:
             exercise != null &&

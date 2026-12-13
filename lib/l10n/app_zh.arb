@@ -217,6 +217,7 @@
   "chatNotificationUpdateFailed": "无法更新聊天通知，请重试。",
   "savedTitle": "已保存媒体",
   "generateWithAiTitle": "AI 生成",
+  "practiceWithVideo": "用视频练习",
   "practiceLocalVideoTitle": "本地视频练习",
   "uploadVideoTitle": "上传视频",
   "lessonDetailsTitle": "课程详情",

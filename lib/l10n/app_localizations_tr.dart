@@ -606,6 +606,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get generateWithAiTitle => 'YZ ile Oluştur';
 
   @override
+  String get practiceWithVideo => 'Videoyla pratik yap';
+
+  @override
   String get practiceLocalVideoTitle => 'Yerel Video ile Pratik';
 
   @override

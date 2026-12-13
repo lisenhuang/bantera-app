@@ -217,6 +217,7 @@
   "chatNotificationUpdateFailed": "チャット通知を更新できませんでした。もう一度お試しください。",
   "savedTitle": "保存済みメディア",
   "generateWithAiTitle": "AIで生成",
+  "practiceWithVideo": "動画で練習",
   "practiceLocalVideoTitle": "ローカル動画の練習",
   "uploadVideoTitle": "動画をアップロード",
   "lessonDetailsTitle": "レッスン詳細",

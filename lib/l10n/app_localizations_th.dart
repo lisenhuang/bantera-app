@@ -599,6 +599,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get generateWithAiTitle => 'สร้างด้วย AI';
 
   @override
+  String get practiceWithVideo => 'ฝึกด้วยวิดีโอ';
+
+  @override
   String get practiceLocalVideoTitle => 'ฝึกกับวิดีโอในเครื่อง';
 
   @override

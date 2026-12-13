@@ -217,6 +217,7 @@
   "chatNotificationUpdateFailed": "Could not update chat notifications. Please try again.",
   "savedTitle": "Saved Media",
   "generateWithAiTitle": "Generate with AI",
+  "practiceWithVideo": "Practice with a video",
   "practiceLocalVideoTitle": "Practice Local Video",
   "uploadVideoTitle": "Upload Video",
   "lessonDetailsTitle": "Lesson Details",

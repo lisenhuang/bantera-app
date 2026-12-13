@@ -13,6 +13,7 @@ import '../../domain/practice/role_play_words.dart';
 import '../../infrastructure/role_play_history.dart';
 import '../../l10n/app_localizations.dart';
 import 'role_play_review_screen.dart';
+import 'role_play_translation.dart';
 
 typedef RolePlayListen =
     Future<void> Function({
@@ -85,6 +86,7 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
   List<String> _partial = [];
   int _match = 0;
   VoidCallback? _releaseGoal;
+  RolePlayTranslation? _translation;
   RolePlayDraft? _draft;
   RolePlayRecording? _saved;
   List<RolePlayRecording> _recordings = [];
@@ -232,13 +234,20 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
     }
   }
 
-  void _review(RolePlayRecording item) {
+  Future<void> _review(RolePlayRecording item) async {
     if (!_canRecord) return;
-    Navigator.of(context).push(
+    _translation?.suspend();
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => RolePlayReviewScreen(recording: item),
+        builder: (_) => RolePlayReviewScreen(
+          recording: item,
+          locale: widget.locale,
+          owner: _ownerId,
+          initialTranslation: _translation,
+        ),
       ),
     );
+    if (mounted) _translation?.focus(_cues, 0);
   }
 
   Future<void> _delete(RolePlayRecording item) async {
@@ -462,6 +471,7 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
     _finishGoalDeferral();
     final draft = _draft;
     if (draft != null) unawaited(_cleanup.whenComplete(draft.discard));
+    _translation?.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -595,6 +605,7 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
           ? _Phase.openingMicrophone
           : _Phase.playing;
     });
+    _translation?.focus(_cues, index);
     if (!continuing) _followTurn();
     if (paused) return;
     await _cleanup;
@@ -736,7 +747,31 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
         if (didPop) _interruptTurn(leaving: true);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.rolePlayTitle)),
+        appBar: AppBar(
+          title: Text(l10n.rolePlayTitle),
+          actions: [
+            if (_phase != _Phase.complete)
+              RolePlayTranslationAction(
+                source: widget.locale,
+                owner: _ownerId,
+                value: _translation,
+                enabled:
+                    !_preparing &&
+                    _phase != _Phase.closingMicrophone &&
+                    _phase != _Phase.skipping,
+                pause: () {
+                  if (_active) _interruptTurn();
+                  return _cleanup;
+                },
+                onChanged: (value) {
+                  _translation?.dispose();
+                  setState(() => _translation = value);
+                  value?.focus(_cues, _active ? _index : 0);
+                  if (_active) _followTurn();
+                },
+              ),
+          ],
+        ),
         body: SafeArea(
           child: Align(
             alignment: _phase == _Phase.complete
@@ -811,14 +846,21 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
                 ),
                 subtitle: Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    _cues[role].originalText.replaceAll('\n', ' '),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      height: 1.4,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _cues[role].originalText.replaceAll('\n', ' '),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          height: 1.4,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (_translation != null)
+                        _translation!.subtitle(context, _cues[role]),
+                    ],
                   ),
                 ),
               ),
@@ -959,6 +1001,7 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
               setState(() {
                 _saveFailed = false;
                 _phase = _Phase.chooseRole;
+                _translation?.focus(_cues, 0);
               });
             },
       child: Text(l10n.rolePlayReplay),
@@ -1018,6 +1061,7 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
                       _starts.remove(cue.startTimeMs);
                     }
                     _dialogue = widget.dialogue.group(_starts);
+                    _translation?.focus(_cues, 0);
                   }),
           ),
       ],
@@ -1338,6 +1382,7 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
                 color: active ? colors.onSurface : colors.onSurfaceVariant,
               ),
             ),
+            if (_translation != null) _translation!.subtitle(context, cue),
           ],
         ),
       ),

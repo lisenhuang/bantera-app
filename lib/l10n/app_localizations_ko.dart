@@ -577,6 +577,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get generateWithAiTitle => 'AI로 생성';
 
   @override
+  String get practiceWithVideo => '동영상으로 연습';
+
+  @override
   String get practiceLocalVideoTitle => '로컬 동영상 연습';
 
   @override

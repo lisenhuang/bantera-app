@@ -603,6 +603,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get generateWithAiTitle => 'Создать с ИИ';
 
   @override
+  String get practiceWithVideo => 'Практика с видео';
+
+  @override
   String get practiceLocalVideoTitle => 'Практика с видео на iPhone';
 
   @override

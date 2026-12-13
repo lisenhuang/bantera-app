@@ -44,6 +44,14 @@ class RolePlayHistory {
     return Directory('${app.path}/role_play/${_key(owner)}');
   }
 
+  static Future<Directory> translationDirectory(
+    String owner, {
+    Directory? root,
+  }) async {
+    final account = await _account(owner, root);
+    return Directory('${account.path}/translations');
+  }
+
   static Future<void> removeUser(String owner, {Directory? root}) async {
     final account = await _account(owner, root);
     if (await account.exists()) await account.delete(recursive: true);

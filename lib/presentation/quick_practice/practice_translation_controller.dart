@@ -27,6 +27,8 @@ class PracticeTranslationController extends ChangeNotifier {
   Future<void> _queue = Future.value();
   Future<void> _nativeBarrier = Future.value();
   _PracticeTranslationJob? _job;
+  // A Role-play session reuses the same verified pair across individual turns.
+  TranslationLocaleOption? _preparedTarget;
 
   void _cancelJob() {
     final job = _job;
@@ -136,6 +138,7 @@ class PracticeTranslationController extends ChangeNotifier {
     required Map<String, String> texts,
     required bool Function() canStart,
     bool retry = false,
+    TranslationLocaleOption? resolvedTarget,
     String? owner,
     Future<TranslationLocaleOption?> Function(List<TranslationLocaleOption>)?
     chooseTarget,
@@ -143,7 +146,7 @@ class PracticeTranslationController extends ChangeNotifier {
   }) {
     if (_disposed || !supportsBuiltInTranslation) return Future.value();
     source = locale(source);
-    target = locale(target);
+    target = locale(resolvedTarget?.identifier ?? target);
     final key = jsonEncode([owner, source, target, texts]);
     if (_key == key &&
         (loading ||
@@ -177,8 +180,8 @@ class PracticeTranslationController extends ChangeNotifier {
           translations = Map.of(texts);
           return;
         }
-        TranslationLocaleOption? selected;
-        if (chooseTarget != null) {
+        TranslationLocaleOption? selected = resolvedTarget;
+        if (selected == null && chooseTarget != null) {
           final options = await PracticeTranslationRoute.options(
             source: source,
             canContinue: () => current() && canStart(),
@@ -258,7 +261,9 @@ class PracticeTranslationController extends ChangeNotifier {
         }
 
         var prepared = false;
-        if (selected != null && !selected.isInstalled) {
+        if (selected != null &&
+            !selected.isInstalled &&
+            !identical(selected, _preparedTarget)) {
           if (!await prepare()) return;
           prepared = true;
         }
@@ -309,6 +314,7 @@ class PracticeTranslationController extends ChangeNotifier {
           result = await translate();
         }
         if (!current() || !canStart()) return;
+        _preparedTarget = resolvedTarget;
         translations = {
           for (final id in texts.keys)
             if ((result[id]?.trim() ?? '').isNotEmpty) id: result[id]!.trim(),

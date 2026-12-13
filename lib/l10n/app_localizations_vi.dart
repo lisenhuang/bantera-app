@@ -603,6 +603,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get generateWithAiTitle => 'Tạo bằng AI';
 
   @override
+  String get practiceWithVideo => 'Luyện tập với video';
+
+  @override
   String get practiceLocalVideoTitle => 'Luyện với video trên máy';
 
   @override

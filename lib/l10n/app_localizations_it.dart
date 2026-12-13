@@ -608,6 +608,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get generateWithAiTitle => 'Genera con l\'IA';
 
   @override
+  String get practiceWithVideo => 'Esercitati con un video';
+
+  @override
   String get practiceLocalVideoTitle => 'Pratica con un video locale';
 
   @override

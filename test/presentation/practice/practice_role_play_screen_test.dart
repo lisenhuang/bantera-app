@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:app/core/word_activity_notifier.dart';
+import 'package:app/core/apple_system_version.dart';
+import 'package:flutter/services.dart';
 import 'package:app/core/daily_goal_celebration.dart';
 import 'package:app/domain/models/models.dart';
 import 'package:app/domain/practice/practice_role_play.dart';
@@ -225,6 +227,257 @@ void _checkHighlightMetrics(WidgetTester tester, String text) {
 }
 
 void main() {
+  testWidgets('paused on terracotta line 1, all ten turns translate serially', (
+    tester,
+  ) async {
+    translationCapabilityForTesting = true;
+    addTearDown(() => translationCapabilityForTesting = null);
+    final audio = _DialogueAudio();
+    audio.activity.accountId = null;
+    final fragments = terracottaFragments.map((f) => f.$3).toList();
+    const starts = [0, 1, 3, 5, 7, 9, 11, 13, 15, 17];
+    final requests = <String>[];
+    final replies = <Completer<String>>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('bantera/translation'),
+      (call) async {
+        if (call.method == 'getSupportedTranslationLocales') {
+          return [
+            {'identifier': 'fr', 'displayName': 'French', 'isInstalled': true},
+          ];
+        }
+        if (call.method == 'cancelTranslation') return null;
+        final input = ((call.arguments as Map)['cues'] as List).single as Map;
+        requests.add(input['text'] as String);
+        final reply = Completer<String>();
+        replies.add(reply);
+        return [
+          {'id': input['id'], 'translatedText': await reply.future},
+        ];
+      },
+    );
+    await tester.pumpWidget(
+      _app(
+        _screen(
+          audio,
+          lines: fragments,
+          detectTurns: (_) async => {for (final i in starts) i * 1500},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, _l10n.rolePlaySecondRole);
+    await tester.ensureVisible(find.text(_l10n.rolePlayStart));
+    await _tap(tester, _l10n.rolePlayStart);
+    await tester.tap(find.byKey(const ValueKey('role-translate')));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'French');
+    for (var i = 0; i < starts.length; i++) {
+      expect(
+        replies,
+        hasLength(i + 1),
+        reason: 'Only cue ${i + 1} should be pending',
+      );
+      final end = i + 1 == starts.length ? fragments.length : starts[i + 1];
+      expect(requests[i], fragments.sublist(starts[i], end).join('\n'));
+      expect(find.text('Line 1 of 10'), findsOneWidget);
+      expect(find.text(_l10n.continueLabel), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      replies[i].complete('Ligne ${i + 1}');
+      await tester.pumpAndSettle();
+      expect(find.text('Ligne ${i + 1}'), findsOneWidget);
+    }
+    expect(requests, hasLength(10));
+    expect(audio.playedCues, hasLength(1));
+    expect(audio.sessions, isEmpty);
+  });
+
+  testWidgets('can start, speak and skip while translations are pending', (
+    tester,
+  ) async {
+    translationCapabilityForTesting = true;
+    addTearDown(() => translationCapabilityForTesting = null);
+    final audio = _DialogueAudio();
+    audio.activity.accountId = null;
+    final requests = <String>[];
+    final answers = <Completer<List<Map<String, String>>>>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('bantera/translation'),
+      (call) async {
+        if (call.method == 'getSupportedTranslationLocales') {
+          return [
+            {'identifier': 'fr', 'displayName': 'French', 'isInstalled': true},
+          ];
+        }
+        if (call.method == 'cancelTranslation') return null;
+        final input = ((call.arguments as Map)['cues'] as List).single as Map;
+        requests.add(input['text'] as String);
+        final answer = Completer<List<Map<String, String>>>();
+        answers.add(answer);
+        return answer.future;
+      },
+    );
+    await tester.pumpWidget(_app(_screen(audio)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('role-translate')));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'French');
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text(_l10n.practiceTranslating), findsNothing);
+    expect(requests, [_script.first]);
+    await tester.ensureVisible(find.text(_l10n.rolePlayStart));
+    await _tap(tester, _l10n.rolePlayStart);
+    expect(audio.sessions, hasLength(1));
+    audio.sessions.single('Please bring', false);
+    await tester.pump();
+    expect(find.text(_script.first), findsOneWidget);
+    expect(requests, [_script.first]);
+    answers.first.complete([
+      {'id': '0', 'translatedText': 'Prenez votre parapluie.'},
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Prenez votre parapluie.'), findsOneWidget);
+    expect(requests, _script.take(2).toList());
+    await _tap(tester, _l10n.rolePlaySkip);
+    expect(audio.playedCues.single.id, '1');
+    expect(requests, hasLength(2));
+    audio.lineEndings.single.complete();
+    await tester.pumpAndSettle();
+    expect(audio.sessions, hasLength(2));
+    expect(requests, _script.take(3).toList());
+    answers[1].complete([
+      {'id': '1', 'translatedText': 'Stale response'},
+    ]);
+    answers[2].complete([
+      {'id': '2', 'translatedText': 'Je prendrai le mien.'},
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Stale response'), findsNothing);
+    expect(find.text('Je prendrai le mien.'), findsOneWidget);
+    expect(requests, _script);
+    await tester.tap(find.byKey(const ValueKey('role-hide-translation')));
+    await tester.pump();
+    answers.last.complete([
+      {'id': '3', 'translatedText': 'Hidden response'},
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Hidden response'), findsNothing);
+    expect(audio.sessions, hasLength(2));
+  });
+
+  testWidgets(
+    'translate grouped turns, switch, cancel a download and hide without changing speech',
+    (tester) async {
+      translationCapabilityForTesting = true;
+      addTearDown(() => translationCapabilityForTesting = null);
+      final audio = _DialogueAudio();
+      audio.activity.accountId = null;
+      final batches = <List<String>>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('bantera/translation'),
+        (call) async {
+          final args = call.arguments as Map;
+          expect(args['sourceLocaleIdentifier'], 'en-NZ');
+          if (call.method == 'getSupportedTranslationLocales') {
+            return [
+              {
+                'identifier': 'fr',
+                'displayName': 'French',
+                'isInstalled': true,
+              },
+              {
+                'identifier': 'ja',
+                'displayName': 'Japanese',
+                'isInstalled': true,
+              },
+              {
+                'identifier': 'de',
+                'displayName': 'German',
+                'isInstalled': false,
+              },
+            ];
+          }
+          expect(call.method, 'translateTranscriptCues');
+          final input = args['cues'] as List;
+          batches.add([for (final c in input) c['text'] as String]);
+          return [
+            for (final c in input)
+              {
+                'id': c['id'],
+                'translatedText':
+                    "${args['targetLocaleIdentifier']}-${c['id']}",
+              },
+          ];
+        },
+      );
+      await tester.pumpWidget(
+        _app(_screen(audio, detectTurns: (_) async => {0, 3000})),
+      );
+      await tester.pumpAndSettle();
+      final translate = find.byKey(const ValueKey('role-translate'));
+      await tester.tap(translate);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'fren');
+      await tester.pumpAndSettle();
+      expect(find.text('Japanese'), findsNothing);
+      await _tap(tester, 'French');
+      expect(batches, [
+        [_script.take(2).join('\n')],
+        [_script.skip(2).join('\n')],
+      ]);
+      expect(find.text('fr-0'), findsOneWidget);
+      expect(find.text('fr-1'), findsOneWidget);
+      await tester.ensureVisible(find.text(_l10n.rolePlayStart));
+      await _tap(tester, _l10n.rolePlayStart);
+      expect(audio.events, contains('listen en-NZ'));
+      expect(find.text('fr-1'), findsOneWidget);
+      audio.sessions.single('Please bring', false);
+      await tester.pump();
+      await tester.tap(translate);
+      await tester.pumpAndSettle();
+      expect(audio.events, contains('release microphone'));
+      await _tap(tester, 'Japanese');
+      expect(find.text('ja-0'), findsOneWidget);
+      expect(find.text('fr-0'), findsNothing);
+      expect(find.text(_script.take(2).join('\n')), findsOneWidget);
+      expect(audio.sessions, hasLength(1));
+      await tester.tap(translate);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('German'));
+      await tester.tap(find.text('German'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(_l10n.quickTranslationDownloadTitle), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(_l10n.cancel),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('ja-0'), findsOneWidget);
+      expect(batches, hasLength(4));
+      await tester.tap(find.byKey(const ValueKey('role-hide-translation')));
+      await tester.pumpAndSettle();
+      expect(find.text('ja-0'), findsNothing);
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      expect(audio.sessions, hasLength(2));
+      expect(audio.events.last, 'listen en-NZ');
+      expect(audio.playedCues, isEmpty);
+    },
+  );
+
+  testWidgets('unsupported devices keep the original role-play screen', (
+    tester,
+  ) async {
+    translationCapabilityForTesting = false;
+    addTearDown(() => translationCapabilityForTesting = null);
+    await tester.pumpWidget(_app(_screen(_DialogueAudio())));
+    expect(find.byKey(const ValueKey('role-translate')), findsNothing);
+    expect(find.text(_l10n.rolePlayStart), findsOneWidget);
+  });
+
   const question =
       'Is it the oldest full suit of iron armour they have found there?';
   const recognized = 'Is the oldest full of iron they have found there';

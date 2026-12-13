@@ -182,6 +182,7 @@
   "chatNotificationUpdateFailed": "Chat-Mitteilungen konnten nicht aktualisiert werden. Bitte versuch es noch einmal.",
   "savedTitle": "Gemerkte Medien",
   "generateWithAiTitle": "Mit KI erstellen",
+  "practiceWithVideo": "Mit einem Video üben",
   "practiceLocalVideoTitle": "Lokales Video üben",
   "uploadVideoTitle": "Video hochladen",
   "lessonDetailsTitle": "Lektionsdetails",

@@ -1,6 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:app/core/apple_system_version.dart';
 import 'package:app/presentation/discover/discover_screen.dart';
+import 'package:app/presentation/create/local_video_practice_screen.dart';
 import 'dart:io';
 import 'dart:async';
 import 'package:app/core/practice_review_service.dart';
@@ -192,6 +193,64 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'Practice menu opens video directly and closing playback restores Practice',
+    (tester) async {
+      final observer = PracticeRouteObserver();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [observer],
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: RouteCoveredPractice(observer: observer),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final practice = tester.state(find.byType(QuickPracticeScreen));
+      final more = find.byKey(const ValueKey('practice-more-menu'));
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(find.text('Save practice'), findsOneWidget);
+      expect(find.text('Saved practice'), findsOneWidget);
+      expect(find.text('Translation language'), findsOneWidget);
+      await tester.tap(find.text('Practice with a video'));
+      await tester.pumpAndSettle();
+      final setup = find.byType(LocalVideoPracticeScreen);
+      expect(setup, findsOneWidget);
+      expect(find.byIcon(Icons.video_library_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.translate_outlined), findsOneWidget);
+      // Enter through the same navigation path used after native transcription.
+      final done = LocalVideoPracticeScreen.openPlayer(
+        tester.element(setup),
+        (_) => Scaffold(appBar: AppBar(title: const Text('Player'))),
+      );
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await done;
+      expect(setup, findsNothing);
+      expect(tester.state(find.byType(QuickPracticeScreen)), same(practice));
+      expect(find.text('Where is the station?'), findsOneWidget);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(find.text('Practice with a video'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'no video menu without the iOS transcription bridge',
+    (tester) async {
+      await mount(tester, platform: TargetPlatform.android);
+      await tester.tap(find.byKey(const ValueKey('practice-more-menu')));
+      await tester.pumpAndSettle();
+      expect(find.text('Practice with a video'), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   testWidgets(
     'changing levels resumes each unfinished exercise without finishing it',

@@ -217,6 +217,7 @@
   "chatNotificationUpdateFailed": "채팅 알림을 업데이트하지 못했습니다. 다시 시도하세요.",
   "savedTitle": "저장된 미디어",
   "generateWithAiTitle": "AI로 생성",
+  "practiceWithVideo": "동영상으로 연습",
   "practiceLocalVideoTitle": "로컬 동영상 연습",
   "uploadVideoTitle": "동영상 업로드",
   "lessonDetailsTitle": "레슨 상세",

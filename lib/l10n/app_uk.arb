@@ -182,6 +182,7 @@
   "chatNotificationUpdateFailed": "Не вдалося оновити сповіщення чатів. Спробуй ще раз.",
   "savedTitle": "Збережені медіа",
   "generateWithAiTitle": "Створити за допомогою ШІ",
+  "practiceWithVideo": "Практика з відео",
   "practiceLocalVideoTitle": "Практика з власним відео",
   "uploadVideoTitle": "Завантажити відео",
   "lessonDetailsTitle": "Про урок",

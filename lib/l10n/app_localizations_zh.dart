@@ -569,6 +569,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get generateWithAiTitle => 'AI 生成';
 
   @override
+  String get practiceWithVideo => '用视频练习';
+
+  @override
   String get practiceLocalVideoTitle => '本地视频练习';
 
   @override
@@ -3363,6 +3366,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get generateWithAiTitle => '以 AI 生成';
+
+  @override
+  String get practiceWithVideo => '用影片練習';
 
   @override
   String get practiceLocalVideoTitle => '練習本機影片';

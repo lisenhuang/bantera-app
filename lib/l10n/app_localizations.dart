@@ -1219,6 +1219,12 @@ abstract class AppLocalizations {
   /// **'Generate with AI'**
   String get generateWithAiTitle;
 
+  /// No description provided for @practiceWithVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice with a video'**
+  String get practiceWithVideo;
+
   /// No description provided for @practiceLocalVideoTitle.
   ///
   /// In en, this message translates to:

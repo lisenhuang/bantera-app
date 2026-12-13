@@ -182,6 +182,7 @@
   "chatNotificationUpdateFailed": "Impossible de mettre à jour les notifications de discussion. Réessaie.",
   "savedTitle": "Médias sauvegardés",
   "generateWithAiTitle": "Générer avec l’IA",
+  "practiceWithVideo": "S’entraîner avec une vidéo",
   "practiceLocalVideoTitle": "Pratiquer avec une vidéo locale",
   "uploadVideoTitle": "Importer une vidéo",
   "lessonDetailsTitle": "Détails de la leçon",

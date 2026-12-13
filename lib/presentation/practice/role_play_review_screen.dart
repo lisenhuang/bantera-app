@@ -7,6 +7,7 @@ import '../../core/daily_goal_celebration.dart';
 import '../../infrastructure/practice_audio_route.dart';
 import '../../infrastructure/role_play_history.dart';
 import '../../l10n/app_localizations.dart';
+import 'role_play_translation.dart';
 
 String recordingTime(int ms) {
   final seconds = ms ~/ 1000;
@@ -15,7 +16,17 @@ String recordingTime(int ms) {
 
 /// Playback only. No recognizer or activity tracker is attached to this route.
 class RolePlayReviewScreen extends StatefulWidget {
-  const RolePlayReviewScreen({super.key, required this.recording, this.player});
+  const RolePlayReviewScreen({
+    super.key,
+    required this.recording,
+    this.player,
+    this.locale = '',
+    this.owner,
+    this.initialTranslation,
+  });
+  final String locale;
+  final String? owner;
+  final RolePlayTranslation? initialTranslation;
   final RolePlayRecording recording;
   final AudioPlayer? player;
   @override
@@ -23,6 +34,7 @@ class RolePlayReviewScreen extends StatefulWidget {
 }
 
 class _RolePlayReviewScreenState extends State<RolePlayReviewScreen> {
+  RolePlayTranslation? _translation;
   late final _player = widget.player ?? AudioPlayer();
   late final _rows = [for (final _ in widget.recording.cues) GlobalKey()];
   late final AppLifecycleListener _lifecycle;
@@ -41,6 +53,15 @@ class _RolePlayReviewScreenState extends State<RolePlayReviewScreen> {
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialTranslation;
+    if (initial != null) {
+      _translation = RolePlayTranslation(
+        source: widget.locale,
+        language: initial.language,
+        cache: initial.cache,
+        initial: initial,
+      )..focus(widget.recording.cues, 0);
+    }
     _releaseGoal = rolePlayInteractions.begin();
     _lifecycle = AppLifecycleListener(
       onPause: () {
@@ -75,20 +96,25 @@ class _RolePlayReviewScreenState extends State<RolePlayReviewScreen> {
       if (next >= 0) _index = next;
     });
     if (follow) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || next != _index) return;
-        final row = _rows[next].currentContext;
-        if (row != null) {
-          Scrollable.ensureVisible(
-            row,
-            alignment: .28,
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 230),
-          );
-        }
-      });
+      _translation?.focus(widget.recording.cues, next);
+      _followRow(next);
     }
+  }
+
+  void _followRow(int next) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || next != _index) return;
+      final row = _rows[next].currentContext;
+      if (row != null) {
+        Scrollable.ensureVisible(
+          row,
+          alignment: .28,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 230),
+        );
+      }
+    });
   }
 
   void _error(Object error) {
@@ -134,6 +160,7 @@ class _RolePlayReviewScreenState extends State<RolePlayReviewScreen> {
 
   @override
   void dispose() {
+    _translation?.dispose();
     _releaseGoal();
     _lifecycle.dispose();
     _positions.cancel();
@@ -150,7 +177,26 @@ class _RolePlayReviewScreenState extends State<RolePlayReviewScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(l.rolePlayReview)),
+      appBar: AppBar(
+        title: Text(l.rolePlayReview),
+        actions: [
+          RolePlayTranslationAction(
+            source: widget.locale,
+            owner: widget.owner,
+            value: _translation,
+            enabled: _ready,
+            pause: () async {
+              if (_playing) await _play();
+            },
+            onChanged: (value) {
+              _translation?.dispose();
+              setState(() => _translation = value);
+              value?.focus(recording.cues, _index);
+              _followRow(_index);
+            },
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -214,12 +260,20 @@ class _RolePlayReviewScreenState extends State<RolePlayReviewScreen> {
                               ),
                               subtitle: Padding(
                                 padding: const EdgeInsets.only(top: 8),
-                                child: Text(
-                                  cue.originalText,
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                    fontSize: 18,
-                                    height: 1.45,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      cue.originalText,
+                                      style: theme.textTheme.bodyLarge
+                                          ?.copyWith(
+                                            fontSize: 18,
+                                            height: 1.45,
+                                          ),
+                                    ),
+                                    if (_translation != null)
+                                      _translation!.subtitle(context, cue),
+                                  ],
                                 ),
                               ),
                             ),

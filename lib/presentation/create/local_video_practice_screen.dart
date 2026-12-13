@@ -15,10 +15,22 @@ import '../../infrastructure/translation_service.dart';
 import '../../core/apple_system_version.dart';
 import '../../infrastructure/video_processing_service.dart';
 import '../practice/practice_player_screen.dart';
+import '../shared/adaptive_overlays.dart';
 import '../shared/locale_flag.dart';
 
 class LocalVideoPracticeScreen extends StatefulWidget {
-  const LocalVideoPracticeScreen({super.key});
+  const LocalVideoPracticeScreen({super.key, this.repository});
+
+  final LocalPracticeRepository? repository;
+
+  /// Close setup too when the learner leaves playback, preserving the
+  /// original Practice route and its current exercise.
+  static Future<void> openPlayer(BuildContext context, WidgetBuilder builder) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+    if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop();
+    }
+  }
 
   @override
   State<LocalVideoPracticeScreen> createState() =>
@@ -27,6 +39,12 @@ class LocalVideoPracticeScreen extends StatefulWidget {
 
 class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
   final ImagePicker _imagePicker = ImagePicker();
+
+  LocalPracticeRepository get _repository =>
+      widget.repository ?? LocalPracticeRepository.instance;
+  String? _busyVideo;
+  bool _expanded = false;
+  bool get _busy => _isPreparing || _busyVideo != null;
 
   XFile? _selectedVideo;
   int? _selectedVideoBytes;
@@ -42,6 +60,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
   @override
   void initState() {
     super.initState();
+    _repository.refreshForCurrentUser();
     _loadSupportedLocales();
   }
 
@@ -62,6 +81,11 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
             l10n.localVideoDescription,
             style: theme.textTheme.bodyLarge,
           ),
+          const SizedBox(height: 16),
+          ListenableBuilder(
+            listenable: _repository,
+            builder: (context, _) => _buildHistory(context, l10n),
+          ),
           const SizedBox(height: 20),
           _buildSectionCard(
             context,
@@ -71,7 +95,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
                 Text(l10n.localVideoStep1Title, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
-                  onPressed: _isPreparing ? null : _pickVideo,
+                  onPressed: _busy ? null : _pickVideo,
                   icon: const Icon(Icons.video_library_outlined),
                   label: Text(
                     _selectedVideo == null
@@ -133,7 +157,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
                 else
                   InkWell(
                     borderRadius: BorderRadius.circular(16),
-                    onTap: _supportedLocales.isEmpty || _isPreparing
+                    onTap: _supportedLocales.isEmpty || _busy
                         ? null
                         : _showLanguagePicker,
                     child: Container(
@@ -240,8 +264,128 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
     );
   }
 
+  Widget _buildHistory(BuildContext context, AppLocalizations l10n) {
+    final videos = _repository.videos;
+    final dates = MaterialLocalizations.of(context);
+    final theme = Theme.of(context);
+    const previewCount = 2;
+    return _buildSectionCard(
+      context,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.history_rounded, size: 21),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(l10n.practiceHistoryTitle, style: theme.textTheme.titleMedium),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (_repository.isLoading)
+            const LinearProgressIndicator()
+          else if (_repository.errorMessage != null) ...[
+            Text(l10n.quickSavedError),
+            TextButton(
+              onPressed: _busy ? null : () => _repository.refreshForCurrentUser(),
+              child: Text(l10n.createTryAgain),
+            ),
+          ] else if (videos.isEmpty)
+            Text(l10n.createLocalVideosEmptyHint, style: theme.textTheme.bodyMedium)
+          else ...[
+            for (final video in videos.take(_expanded ? videos.length : previewCount))
+              ListTile(
+                key: ValueKey(video.id),
+                contentPadding: EdgeInsets.zero,
+                leading: _busyVideo == video.id
+                    ? const SizedBox.square(
+                        dimension: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(Icons.play_circle_outline, color: theme.colorScheme.primary),
+                title: Text(video.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text([
+                  dates.formatCompactDate((video.lastOpenedAt ?? video.createdAt).toLocal()),
+                  _formatDuration(video.durationMs),
+                  video.spokenLanguage,
+                ].join(' · ')),
+                onTap: _busy ? null : () => _historyAction(video, delete: false),
+                trailing: IconButton(
+                  tooltip: l10n.deleteLabel,
+                  onPressed: _busy ? null : () => _historyAction(video, delete: true),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                ),
+              ),
+            if (videos.length > previewCount)
+              TextButton.icon(
+                icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
+                label: Text(_expanded ? l10n.mediaHide : '${l10n.more} (${videos.length - previewCount})'),
+                onPressed: () => setState(() => _expanded = !_expanded),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _historyAction(LocalPracticeVideoSummary video, {required bool delete}) async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context)!;
+    if (delete) {
+      final confirmed = await showBanteraDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(l10n.createDeleteSavedVideoTitle),
+          content: Text(l10n.createDeleteSavedVideoBody(video.title)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(dialog).colorScheme.error),
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(l10n.deleteLabel),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true || _busy) return;
+    }
+
+    setState(() => _busyVideo = video.id);
+    try {
+      if (delete) {
+        await _repository.deleteVideo(video.id);
+      } else {
+        final saved = await _repository.openVideo(video.id);
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        await _playVideo(saved);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is LocalPracticeRepositoryException
+          ? error.message
+          : l10n.quickSavedError;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      await _repository.refreshForCurrentUser();
+    } finally {
+      if (mounted) setState(() => _busyVideo = null);
+    }
+  }
+
+  Future<void> _playVideo(LocalPracticeVideo video) {
+    final mediaItem = video.toMediaItem(creator: _currentCreator());
+    return LocalVideoPracticeScreen.openPlayer(
+      context,
+      (_) => PracticePlayerScreen(mediaItem: mediaItem),
+    );
+  }
+
   bool get _canPractice =>
-      !_isPreparing &&
+      !_busy &&
       !_isLoadingLocales &&
       _selectedVideo != null &&
       _selectedLocale != null;
@@ -323,7 +467,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
     });
 
     try {
-      final localPracticeId = LocalPracticeRepository.instance.createDraftId();
+      final localPracticeId = _repository.createDraftId();
       final prepared = await VideoProcessingService.instance
           .prepareVideoForUpload(
             inputFile: File(selectedVideo.path),
@@ -346,8 +490,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
         _prepareStatus = l10n.localVideoStatusSaving;
       });
 
-      final savedVideo = await LocalPracticeRepository.instance
-          .savePreparedSession(
+      final savedVideo = await _repository.savePreparedSession(
             id: localPracticeId,
             title: _displayTitle(selectedVideo.name),
             prepared: prepared,
@@ -360,17 +503,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
         return;
       }
 
-      final mediaItem = savedVideo.toMediaItem(
-        creator: _currentCreator(),
-      );
-
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => PracticePlayerScreen(mediaItem: mediaItem),
-        ),
-      );
-      // Return to Create page instead of staying on Practice Local Video
-      if (mounted) Navigator.of(context).pop();
+      await _playVideo(savedVideo);
     } on VideoProcessingException catch (error) {
       if (!mounted) {
         return;
