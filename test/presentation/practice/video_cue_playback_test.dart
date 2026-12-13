@@ -1,0 +1,191 @@
+import 'dart:io';
+
+import 'package:app/domain/models/models.dart';
+import 'package:app/infrastructure/play_all_pause_store.dart';
+import 'package:app/infrastructure/practice_playback_speed_store.dart';
+import 'package:app/infrastructure/practice_sentence_mode_store.dart';
+import 'package:app/l10n/app_localizations.dart';
+import 'package:app/presentation/practice/practice_player_screen.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
+
+class _Video extends VideoPlayerPlatform {
+  Duration position = Duration.zero;
+  bool playing = false;
+
+  @override
+  Future<void> init() async {}
+  @override
+  Future<int> createWithOptions(VideoCreationOptions options) async => 1;
+  @override
+  Stream<VideoEvent> videoEventsFor(int playerId) => Stream.value(
+    VideoEvent(
+      eventType: VideoEventType.initialized,
+      size: const Size(640, 360),
+      duration: const Duration(seconds: 60),
+    ),
+  );
+  @override
+  Widget buildViewWithOptions(VideoViewOptions options) => const SizedBox();
+  @override
+  Future<void> setLooping(int playerId, bool looping) async {}
+  @override
+  Future<void> setVolume(int playerId, double volume) async {}
+  @override
+  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
+  @override
+  Future<void> dispose(int playerId) async {}
+  @override
+  Future<void> play(int playerId) async => playing = true;
+  @override
+  Future<void> pause(int playerId) async => playing = false;
+  @override
+  Future<Duration> getPosition(int playerId) async => position;
+  @override
+  Future<void> seekTo(int playerId, Duration position) async {
+    this.position = position;
+  }
+}
+
+Future<_Video> _openVideo(WidgetTester tester) async {
+  final original = VideoPlayerPlatform.instance;
+  final video = _Video();
+  VideoPlayerPlatform.instance = video;
+  addTearDown(() => VideoPlayerPlatform.instance = original);
+  final messenger = tester.binding.defaultBinaryMessenger;
+  final dir = Directory.systemTemp.createTempSync('bantera-video-cue-');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  messenger.setMockMethodCallHandler(
+    const MethodChannel('plugins.flutter.io/path_provider'),
+    (_) async => dir.path,
+  );
+  messenger.setMockMethodCallHandler(
+    const MethodChannel('com.llfbandit.record/messages'),
+    (_) async => null,
+  );
+  await tester.runAsync(() async {
+    await PracticeSentenceModeStore.instance.load();
+    await PracticePlaybackSpeedStore.instance.getSpeed();
+    await PlayAllPauseStore.instance.getSettings();
+  });
+  messenger.setMockMessageHandler(
+    'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle',
+    (_) async => const StandardMessageCodec().encodeMessage([null]),
+  );
+  tester.view.physicalSize = const Size(430, 1100);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  final media = MediaItem(
+    id: 'local-practice-timing',
+    title: 'Video timing',
+    description: '',
+    coverUrl: '',
+    creator: User(
+      id: 'owner',
+      displayName: 'Owner',
+      avatarUrl: '',
+      firstLanguage: '',
+      learningLanguage: '',
+      level: '',
+    ),
+    spokenLanguage: 'English',
+    accent: 'en-AU',
+    durationMs: 60000,
+    localVideoPath: '/video.mp4',
+    transcriptionSource: 'Local',
+    cues: [
+      Cue(
+        id: '1',
+        startTimeMs: 1000,
+        endTimeMs: 3000,
+        originalText: 'First.',
+        translatedText: '',
+      ),
+      Cue(
+        id: '2',
+        startTimeMs: 20000,
+        endTimeMs: 22000,
+        originalText: 'Second.',
+        translatedText: '',
+      ),
+      Cue(
+        id: '3',
+        startTimeMs: 22000,
+        endTimeMs: 24000,
+        originalText: 'Last.',
+        translatedText: '',
+      ),
+    ],
+  );
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('en'),
+      home: PracticePlayerScreen(mediaItem: media, initialCueIndex: 0),
+    ),
+  );
+  await tester.pumpAndSettle();
+  expect(video.position, const Duration(seconds: 1));
+  return video;
+}
+
+void main() {
+  testWidgets('video stops at cue end and replays from its own start', (
+    tester,
+  ) async {
+    final video = await _openVideo(tester);
+    await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
+    await tester.pump();
+    video.position = const Duration(milliseconds: 2900);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(video.playing, isTrue);
+    video.position = const Duration(seconds: 3);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(video.playing, isFalse);
+    await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
+    await tester.pump();
+    expect(video.position, const Duration(seconds: 1));
+    expect(video.playing, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('zero-pause shadowing skips video gaps and the trailing outro', (
+    tester,
+  ) async {
+    final video = await _openVideo(tester);
+    await tester.tap(find.byIcon(CupertinoIcons.play_rectangle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Start'));
+    // Shadowing saves settings to disk before starting playback.
+    for (var i = 0; i < 50 && !video.playing; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(video.playing, isTrue);
+    video.position = const Duration(seconds: 3);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(video.position, const Duration(seconds: 20));
+    expect(video.playing, isTrue);
+    // A position update just past a shared boundary should not rewind video.
+    video.position = const Duration(milliseconds: 22050);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(find.text('3/3'), findsOneWidget);
+    expect(video.position, const Duration(milliseconds: 22050));
+    expect(video.playing, isTrue);
+    video.position = const Duration(seconds: 24);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(video.playing, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}

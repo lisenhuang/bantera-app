@@ -682,13 +682,13 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     await _applyPlaybackSpeedToMedia();
   }
 
-  /// Where single-cue playback should stop: next cue's start when present
-  /// (so audio through the gap is not cut off by an early [Cue.endTimeMs]),
-  /// otherwise this cue's end. If data overlaps, never stop earlier than [Cue.endTimeMs].
   int _playbackStopMsForCueIndex(int cueIndex) {
     final cues = _activeCues;
     if (cueIndex < 0 || cueIndex >= cues.length) return 0;
     final cue = cues[cueIndex];
+    // Video practice excludes gaps between cues and any trailing footage.
+    if (!widget.mediaItem.isAudioOnly) return cue.endTimeMs;
+
     final isV2 = (widget.mediaItem.transcriptionVersion ?? 0) > 0;
     final allowNextCueStartStop =
         !isV2 ||
@@ -1249,29 +1249,16 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       final cues = _activeCues;
       final i = _currentCueIndex;
 
-      final continuous =
-          pauseMode == PlayAllPauseBetweenCues.none && playsPerCue == 1;
-
-      if (continuous) {
-        var newIndex = _currentCueIndex;
-        for (var j = 0; j < cues.length; j++) {
-          if (posMs >= cues[j].startTimeMs &&
-              (j == cues.length - 1 || posMs < cues[j + 1].startTimeMs)) {
-            newIndex = j;
-            break;
-          }
-        }
-        if (newIndex != _currentCueIndex) {
-          setState(() => _currentCueIndex = newIndex);
-          unawaited(_savePracticeProgress());
-        }
-        if (posMs >= _playbackStopMsForCueIndex(cues.length - 1)) {
-          unawaited(_stopPlayAll());
-        }
-        return;
-      }
-
       if (posMs >= _playbackStopMsForCueIndex(i)) {
+        // Contiguous cues can play straight through without a pause or seek.
+        if (pauseMode == PlayAllPauseBetweenCues.none &&
+            playsPerCue == 1 &&
+            i + 1 < cues.length &&
+            cues[i].endTimeMs == cues[i + 1].startTimeMs) {
+          setState(() => _currentCueIndex = i + 1);
+          unawaited(_savePracticeProgress());
+          return;
+        }
         _playAllInBetweenCueGap = true;
         _playAllCompletedPlaysForCurrentCue++;
         if (_playAllCompletedPlaysForCurrentCue < playsPerCue) {
