@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -686,8 +687,17 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     final cues = _activeCues;
     if (cueIndex < 0 || cueIndex >= cues.length) return 0;
     final cue = cues[cueIndex];
-    // Video practice excludes gaps between cues and any trailing footage.
-    if (!widget.mediaItem.isAudioOnly) return cue.endTimeMs;
+    if (!widget.mediaItem.isAudioOnly) {
+      // Give speech up to 500 ms to finish without playing the next cue.
+      var stopMs = cue.endTimeMs + 500;
+      if (cueIndex + 1 < cues.length) {
+        stopMs = math.min(stopMs, cues[cueIndex + 1].startTimeMs);
+      }
+      final durationMs = _loadedMediaDurationMs;
+      return durationMs != null && durationMs > 0
+          ? math.min(stopMs, durationMs)
+          : stopMs;
+    }
 
     final isV2 = (widget.mediaItem.transcriptionVersion ?? 0) > 0;
     final allowNextCueStartStop =
@@ -1258,9 +1268,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       if (pauseMode == PlayAllPauseBetweenCues.none && playsPerCue == 1) {
         // A single position update can cross several short or overlapping
         // cues. Only seek if the next cue is still ahead of the playhead.
-        while (i + 1 < cues.length &&
-            posMs >= cues[i].endTimeMs &&
-            posMs >= cues[i + 1].startTimeMs) {
+        while (i + 1 < cues.length && posMs >= cues[i + 1].startTimeMs) {
           i++;
         }
         if (i != _currentCueIndex) {

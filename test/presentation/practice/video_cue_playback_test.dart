@@ -54,7 +54,9 @@ class _Video extends VideoPlayerPlatform {
 
 Future<_Video> _openVideo(
   WidgetTester tester, {
+  int secondStartMs = 20000,
   int lastStartMs = 22000,
+  int lastEndMs = 24000,
 }) async {
   final original = VideoPlayerPlatform.instance;
   final video = _Video();
@@ -118,7 +120,7 @@ Future<_Video> _openVideo(
       ),
       Cue(
         id: '2',
-        startTimeMs: 20000,
+        startTimeMs: secondStartMs,
         endTimeMs: 22000,
         originalText: 'Second.',
         translatedText: '',
@@ -126,7 +128,7 @@ Future<_Video> _openVideo(
       Cue(
         id: '3',
         startTimeMs: lastStartMs,
-        endTimeMs: 24000,
+        endTimeMs: lastEndMs,
         originalText: 'Last.',
         translatedText: '',
       ),
@@ -161,31 +163,89 @@ Future<void> _startShadowing(WidgetTester tester, _Video video) async {
 }
 
 void main() {
-  testWidgets('video stops at cue end and replays from its own start', (
+  testWidgets(
+    'video adds 500 ms, resumes within it and replays from cue start',
+    (tester) async {
+      final video = await _openVideo(tester);
+      expect(find.byIcon(CupertinoIcons.share), findsNothing);
+      expect(find.byIcon(CupertinoIcons.bookmark), findsOneWidget);
+      await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
+      await tester.pump();
+      video.position = const Duration(milliseconds: 3200);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(video.playing, isTrue);
+      await tester.tap(find.byIcon(CupertinoIcons.pause_circle_fill));
+      await tester.pump();
+      expect(video.playing, isFalse);
+      await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
+      await tester.pump();
+      expect(video.position, const Duration(milliseconds: 3200));
+      expect(video.playing, isTrue);
+      video.position = const Duration(milliseconds: 3499);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(video.playing, isTrue);
+      video.position = const Duration(milliseconds: 3500);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(video.playing, isFalse);
+      await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
+      await tester.pump();
+      expect(video.position, const Duration(seconds: 1));
+      expect(video.playing, isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  for (final gapMs in [-200, 0, 250, 500, 501]) {
+    testWidgets('single video cue respects a $gapMs ms gap', (tester) async {
+      final video = await _openVideo(tester, secondStartMs: 3000 + gapMs);
+      final stopMs = gapMs <= 500 ? 3000 + gapMs : 3500;
+      await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
+      await tester.pump();
+      video.position = Duration(milliseconds: stopMs - 1);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(video.playing, isTrue);
+      video.position = Duration(milliseconds: stopMs);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(video.playing, isFalse);
+      expect(find.text('1/3'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('zero-pause shadowing plays a short gap without seeking', (
     tester,
   ) async {
-    final video = await _openVideo(tester);
-    expect(find.byIcon(CupertinoIcons.share), findsNothing);
-    expect(find.byIcon(CupertinoIcons.bookmark), findsOneWidget);
-    await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
+    final video = await _openVideo(tester, secondStartMs: 3250);
+    await _startShadowing(tester, video);
+    video.position = const Duration(milliseconds: 3100);
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
-    video.position = const Duration(milliseconds: 2900);
+    expect(find.text('1/3'), findsOneWidget);
+    expect(video.position, const Duration(milliseconds: 3100));
+    expect(video.playing, isTrue);
+    video.position = const Duration(milliseconds: 3250);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('2/3'), findsOneWidget);
+    expect(video.playing, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('the last cue stops at the video end with only 100 ms left', (
+    tester,
+  ) async {
+    final video = await _openVideo(tester, lastEndMs: 59900);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byIcon(CupertinoIcons.forward_fill));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('3/3'), findsOneWidget);
+    expect(video.playing, isTrue);
+    video.position = const Duration(milliseconds: 59999);
     await tester.pump(const Duration(milliseconds: 100));
     expect(video.playing, isTrue);
-    await tester.tap(find.byIcon(CupertinoIcons.pause_circle_fill));
-    await tester.pump();
-    expect(video.playing, isFalse);
-    await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
-    await tester.pump();
-    expect(video.position, const Duration(milliseconds: 2900));
-    expect(video.playing, isTrue);
-    video.position = const Duration(seconds: 3);
+    video.position = const Duration(seconds: 60);
     await tester.pump(const Duration(milliseconds: 100));
     expect(video.playing, isFalse);
-    await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
-    await tester.pump();
-    expect(video.position, const Duration(seconds: 1));
-    expect(video.playing, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -194,7 +254,7 @@ void main() {
   ) async {
     final video = await _openVideo(tester);
     await _startShadowing(tester, video);
-    video.position = const Duration(seconds: 3);
+    video.position = const Duration(milliseconds: 3500);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
     expect(video.position, const Duration(seconds: 20));
@@ -206,7 +266,10 @@ void main() {
     expect(find.text('3/3'), findsOneWidget);
     expect(video.position, const Duration(milliseconds: 22050));
     expect(video.playing, isTrue);
-    video.position = const Duration(seconds: 24);
+    video.position = const Duration(milliseconds: 24499);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(video.playing, isTrue);
+    video.position = const Duration(milliseconds: 24500);
     await tester.pump(const Duration(milliseconds: 100));
     expect(video.playing, isFalse);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -217,9 +280,13 @@ void main() {
   ) async {
     final video = await _openVideo(tester, lastStartMs: 21800);
     await _startShadowing(tester, video);
-    video.position = const Duration(seconds: 3);
+    video.position = const Duration(milliseconds: 3500);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
+    video.position = const Duration(milliseconds: 21800);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('3/3'), findsOneWidget);
+    expect(video.playing, isTrue);
     video.position = const Duration(milliseconds: 22050);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
@@ -234,10 +301,10 @@ void main() {
     (tester) async {
       final video = await _openVideo(tester);
       await _startShadowing(tester, video);
-      video.position = const Duration(seconds: 3);
+      video.position = const Duration(milliseconds: 3500);
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump();
-      video.position = const Duration(seconds: 24);
+      video.position = const Duration(milliseconds: 24500);
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('3/3'), findsOneWidget);
       expect(video.playing, isFalse);
@@ -262,7 +329,7 @@ void main() {
           return null;
         },
       );
-      video.position = const Duration(seconds: 3);
+      video.position = const Duration(milliseconds: 3500);
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump();
       expect(preparing, isTrue);
@@ -291,7 +358,7 @@ void main() {
     );
     await _startShadowing(tester, video);
     for (final nextStart in [1, 20]) {
-      video.position = const Duration(seconds: 3);
+      video.position = const Duration(milliseconds: 3500);
       await tester.pump(const Duration(milliseconds: 100));
       expect(video.playing, isFalse);
       await tester.pump(const Duration(milliseconds: 999));
