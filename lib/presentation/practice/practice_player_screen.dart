@@ -898,7 +898,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       return;
     }
     await PlayAllPauseStore.instance.saveSettings(result);
-    await _startPlayAll(result);
+    if (mounted) await _startPlayAll(result);
   }
 
   /// Wall-clock pause so shadowing time matches how long cues take to play at [playbackSpeed].
@@ -1007,9 +1007,12 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       });
       unawaited(_savePracticeProgress());
       await PracticeAudioRoute.prepare();
+      if (!mounted || sessionSnapshot != _playAllSessionId) return;
       await controller.play();
     } finally {
-      if (mounted && _playAllInBetweenCueGap) {
+      if (mounted &&
+          sessionSnapshot == _playAllSessionId &&
+          _playAllInBetweenCueGap) {
         setState(() => _playAllInBetweenCueGap = false);
       }
     }
@@ -1089,9 +1092,12 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
         _playAllInBetweenCueGap = false;
       });
       await PracticeAudioRoute.prepare();
+      if (!mounted || sessionSnapshot != _playAllSessionId) return;
       await controller.play();
     } finally {
-      if (mounted && _playAllInBetweenCueGap) {
+      if (mounted &&
+          sessionSnapshot == _playAllSessionId &&
+          _playAllInBetweenCueGap) {
         setState(() => _playAllInBetweenCueGap = false);
       }
     }
@@ -1224,6 +1230,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       mediaPositionMs: controller.value.position.inMilliseconds,
     );
     await _seekActivityVideo(controller, Duration(milliseconds: vSeekMs));
+    if (!mounted || sessionAtStart != _playAllSessionId) return;
 
     final oldListener = _videoListener;
     if (oldListener != null) {
@@ -1247,18 +1254,22 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       _lastKnownVideoPositionMs = posMs;
       _setHighlightFromMediaMs(posMs);
       final cues = _activeCues;
-      final i = _currentCueIndex;
+      var i = _currentCueIndex;
+      if (pauseMode == PlayAllPauseBetweenCues.none && playsPerCue == 1) {
+        // A single position update can cross several short or overlapping
+        // cues. Only seek if the next cue is still ahead of the playhead.
+        while (i + 1 < cues.length &&
+            posMs >= cues[i].endTimeMs &&
+            posMs >= cues[i + 1].startTimeMs) {
+          i++;
+        }
+        if (i != _currentCueIndex) {
+          setState(() => _currentCueIndex = i);
+          unawaited(_savePracticeProgress());
+        }
+      }
 
       if (posMs >= _playbackStopMsForCueIndex(i)) {
-        // Contiguous cues can play straight through without a pause or seek.
-        if (pauseMode == PlayAllPauseBetweenCues.none &&
-            playsPerCue == 1 &&
-            i + 1 < cues.length &&
-            cues[i].endTimeMs == cues[i + 1].startTimeMs) {
-          setState(() => _currentCueIndex = i + 1);
-          unawaited(_savePracticeProgress());
-          return;
-        }
         _playAllInBetweenCueGap = true;
         _playAllCompletedPlaysForCurrentCue++;
         if (_playAllCompletedPlaysForCurrentCue < playsPerCue) {
@@ -1291,7 +1302,9 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     };
     controller.addListener(_videoListener!);
     await PracticeAudioRoute.prepare();
+    if (!mounted || sessionAtStart != _playAllSessionId) return;
     await controller.play();
+    if (!mounted || sessionAtStart != _playAllSessionId) return;
     setState(() => _isPlaying = true);
   }
 
@@ -1330,7 +1343,9 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     final controller = _videoController;
     if (controller != null && controller.value.isInitialized) {
       _lastKnownVideoPositionMs = controller.value.position.inMilliseconds;
+      final stoppedSession = _playAllSessionId;
       await controller.pause();
+      if (!mounted || stoppedSession != _playAllSessionId) return;
       // Restore per-cue stop listener.
       final oldListener = _videoListener;
       if (oldListener != null) controller.removeListener(oldListener);
@@ -2000,20 +2015,6 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
                           minimumSize: const Size(48, 48),
                           tapTargetSize: MaterialTapTargetSize.padded,
                         );
-                        final shareButton = OutlinedButton(
-                          style: actionButtonStyle,
-                          onPressed: () {
-                            SharePlus.instance.share(
-                              ShareParams(
-                                uri: Uri.parse(
-                                  'https://bantera.app/webapp/shadowing/${widget.mediaItem.id}',
-                                ),
-                              ),
-                            );
-                          },
-                          child: const Icon(CupertinoIcons.share, size: 18),
-                        );
-
                         final saveButton = ListenableBuilder(
                           listenable: SavedCueRepository.instance,
                           builder: (context, _) {
@@ -2053,8 +2054,25 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
                           children: [
                             Flexible(child: transcriptButton),
                             const SizedBox(width: 8),
-                            shareButton,
-                            const SizedBox(width: 8),
+                            if (widget.mediaItem.isAudioOnly) ...[
+                              OutlinedButton(
+                                style: actionButtonStyle,
+                                onPressed: () {
+                                  SharePlus.instance.share(
+                                    ShareParams(
+                                      uri: Uri.parse(
+                                        'https://bantera.app/webapp/shadowing/${widget.mediaItem.id}',
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: const Icon(
+                                  CupertinoIcons.share,
+                                  size: 18,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
                             saveButton,
                           ],
                         );

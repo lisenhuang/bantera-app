@@ -156,6 +156,7 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(loaded, isTrue);
+    expect(find.byIcon(CupertinoIcons.share), findsOneWidget);
     expect(find.text('2/2'), findsOneWidget);
     await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
     await tester.pump();

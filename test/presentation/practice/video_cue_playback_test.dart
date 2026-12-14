@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:app/domain/models/models.dart';
@@ -7,6 +8,7 @@ import 'package:app/infrastructure/practice_sentence_mode_store.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/presentation/practice/practice_player_screen.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +52,10 @@ class _Video extends VideoPlayerPlatform {
   }
 }
 
-Future<_Video> _openVideo(WidgetTester tester) async {
+Future<_Video> _openVideo(
+  WidgetTester tester, {
+  int lastStartMs = 22000,
+}) async {
   final original = VideoPlayerPlatform.instance;
   final video = _Video();
   VideoPlayerPlatform.instance = video;
@@ -69,7 +74,12 @@ Future<_Video> _openVideo(WidgetTester tester) async {
   await tester.runAsync(() async {
     await PracticeSentenceModeStore.instance.load();
     await PracticePlaybackSpeedStore.instance.getSpeed();
-    await PlayAllPauseStore.instance.getSettings();
+    await PlayAllPauseStore.instance.saveSettings(
+      const PlayAllSettings(
+        pauseBetweenCues: PlayAllPauseBetweenCues.none,
+        playsPerCue: 1,
+      ),
+    );
   });
   messenger.setMockMessageHandler(
     'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle',
@@ -115,7 +125,7 @@ Future<_Video> _openVideo(WidgetTester tester) async {
       ),
       Cue(
         id: '3',
-        startTimeMs: 22000,
+        startTimeMs: lastStartMs,
         endTimeMs: 24000,
         originalText: 'Last.',
         translatedText: '',
@@ -135,15 +145,39 @@ Future<_Video> _openVideo(WidgetTester tester) async {
   return video;
 }
 
+Future<void> _startShadowing(WidgetTester tester, _Video video) async {
+  await tester.tap(find.byIcon(CupertinoIcons.play_rectangle));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(FilledButton, 'Start'));
+  // Shadowing saves settings to disk before starting playback.
+  for (var i = 0; i < 50 && !video.playing; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+  expect(video.playing, isTrue);
+}
+
 void main() {
   testWidgets('video stops at cue end and replays from its own start', (
     tester,
   ) async {
     final video = await _openVideo(tester);
+    expect(find.byIcon(CupertinoIcons.share), findsNothing);
+    expect(find.byIcon(CupertinoIcons.bookmark), findsOneWidget);
     await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
     await tester.pump();
     video.position = const Duration(milliseconds: 2900);
     await tester.pump(const Duration(milliseconds: 100));
+    expect(video.playing, isTrue);
+    await tester.tap(find.byIcon(CupertinoIcons.pause_circle_fill));
+    await tester.pump();
+    expect(video.playing, isFalse);
+    await tester.tap(find.byIcon(CupertinoIcons.play_circle_fill));
+    await tester.pump();
+    expect(video.position, const Duration(milliseconds: 2900));
     expect(video.playing, isTrue);
     video.position = const Duration(seconds: 3);
     await tester.pump(const Duration(milliseconds: 100));
@@ -159,18 +193,7 @@ void main() {
     tester,
   ) async {
     final video = await _openVideo(tester);
-    await tester.tap(find.byIcon(CupertinoIcons.play_rectangle));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Start'));
-    // Shadowing saves settings to disk before starting playback.
-    for (var i = 0; i < 50 && !video.playing; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
-    expect(video.playing, isTrue);
+    await _startShadowing(tester, video);
     video.position = const Duration(seconds: 3);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
@@ -186,6 +209,97 @@ void main() {
     video.position = const Duration(seconds: 24);
     await tester.pump(const Duration(milliseconds: 100));
     expect(video.playing, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('zero-pause shadowing never rewinds an overlapping cue', (
+    tester,
+  ) async {
+    final video = await _openVideo(tester, lastStartMs: 21800);
+    await _startShadowing(tester, video);
+    video.position = const Duration(seconds: 3);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    video.position = const Duration(milliseconds: 22050);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(find.text('3/3'), findsOneWidget);
+    expect(video.position, const Duration(milliseconds: 22050));
+    expect(video.playing, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'a delayed update across adjacent cues still stops at the outro',
+    (tester) async {
+      final video = await _openVideo(tester);
+      await _startShadowing(tester, video);
+      video.position = const Duration(seconds: 3);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      video.position = const Duration(seconds: 24);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('3/3'), findsOneWidget);
+      expect(video.playing, isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('stop during iOS audio setup cancels the next video cue', (
+    tester,
+  ) async {
+    final video = await _openVideo(tester);
+    await _startShadowing(tester, video);
+    final pending = Completer<void>();
+    var preparing = false;
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('bantera/media_audio'),
+        (call) async {
+          preparing = true;
+          await pending.future;
+          return null;
+        },
+      );
+      video.position = const Duration(seconds: 3);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      expect(preparing, isTrue);
+      await tester.tap(find.byIcon(CupertinoIcons.stop_fill));
+      await tester.pump();
+      pending.complete();
+      await tester.pump();
+      expect(video.playing, isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('configured pauses apply before repeats and the next video cue', (
+    tester,
+  ) async {
+    final video = await _openVideo(tester);
+    await tester.runAsync(
+      () => PlayAllPauseStore.instance.saveSettings(
+        const PlayAllSettings(
+          pauseBetweenCues: PlayAllPauseBetweenCues.oneSecond,
+          playsPerCue: 2,
+        ),
+      ),
+    );
+    await _startShadowing(tester, video);
+    for (final nextStart in [1, 20]) {
+      video.position = const Duration(seconds: 3);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(video.playing, isFalse);
+      await tester.pump(const Duration(milliseconds: 999));
+      expect(video.playing, isFalse);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(video.playing, isTrue);
+      expect(video.position, Duration(seconds: nextStart));
+    }
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
