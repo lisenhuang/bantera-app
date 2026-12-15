@@ -736,6 +736,17 @@ class AppLocalizationsUk extends AppLocalizations {
   String get practiceShowTranscript => 'Показати текст';
 
   @override
+  String get practiceShowBoth => 'Показати обидва';
+
+  @override
+  String get practiceShowTranslationWithTranscript =>
+      'Показувати переклад разом із текстом';
+
+  @override
+  String get practiceSeparateTranslationHint =>
+      'Якщо вимкнено, торкніться ще раз, щоб побачити переклад.';
+
+  @override
   String get practiceTranslate => 'Перекласти';
 
   @override

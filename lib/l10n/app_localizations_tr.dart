@@ -737,6 +737,17 @@ class AppLocalizationsTr extends AppLocalizations {
   String get practiceShowTranscript => 'Transkripti Göster';
 
   @override
+  String get practiceShowBoth => 'İkisini de Göster';
+
+  @override
+  String get practiceShowTranslationWithTranscript =>
+      'Çeviriyi transkriptle birlikte göster';
+
+  @override
+  String get practiceSeparateTranslationHint =>
+      'Kapalıyken çevirmek için tekrar dokunun.';
+
+  @override
   String get practiceTranslate => 'Çevir';
 
   @override

@@ -735,6 +735,17 @@ class AppLocalizationsVi extends AppLocalizations {
   String get practiceShowTranscript => 'Hiện lời thoại';
 
   @override
+  String get practiceShowBoth => 'Hiện cả hai';
+
+  @override
+  String get practiceShowTranslationWithTranscript =>
+      'Hiện bản dịch cùng lời thoại';
+
+  @override
+  String get practiceSeparateTranslationHint =>
+      'Khi tắt, hãy nhấn lần nữa để xem bản dịch.';
+
+  @override
   String get practiceTranslate => 'Dịch';
 
   @override

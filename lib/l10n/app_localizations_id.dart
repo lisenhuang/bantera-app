@@ -734,6 +734,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get practiceShowTranscript => 'Tampilkan Transkrip';
 
   @override
+  String get practiceShowBoth => 'Tampilkan Keduanya';
+
+  @override
+  String get practiceShowTranslationWithTranscript =>
+      'Tampilkan terjemahan bersama transkrip';
+
+  @override
+  String get practiceSeparateTranslationHint =>
+      'Jika dinonaktifkan, ketuk lagi untuk menerjemahkan.';
+
+  @override
   String get practiceTranslate => 'Terjemahkan';
 
   @override

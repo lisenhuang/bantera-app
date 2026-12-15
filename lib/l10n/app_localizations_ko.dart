@@ -705,6 +705,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get practiceShowTranscript => '대본 보기';
 
   @override
+  String get practiceShowBoth => '둘 다 보기';
+
+  @override
+  String get practiceShowTranslationWithTranscript => '대본과 번역 함께 보기';
+
+  @override
+  String get practiceSeparateTranslationHint => '끄면 한 번 더 탭해야 번역이 표시됩니다.';
+
+  @override
   String get practiceTranslate => '번역';
 
   @override

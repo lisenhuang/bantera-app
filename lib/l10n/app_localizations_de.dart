@@ -741,6 +741,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get practiceShowTranscript => 'Transkript zeigen';
 
   @override
+  String get practiceShowBoth => 'Beides zeigen';
+
+  @override
+  String get practiceShowTranslationWithTranscript =>
+      'Übersetzung mit dem Transkript anzeigen';
+
+  @override
+  String get practiceSeparateTranslationHint =>
+      'Wenn die Option deaktiviert ist, tippe erneut, um die Übersetzung zu sehen.';
+
+  @override
   String get practiceTranslate => 'Übersetzen';
 
   @override

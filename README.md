@@ -285,6 +285,8 @@ RegExp _kWordTokenRe = RegExp(
 );
 ```
 
+On Android and iOS 18 or later, tap **Show Transcript** to read the original, then **Translate** to see both texts. For one-tap access, open the [player settings](docs/images/practice-reveal-settings.png) in the top right and turn on **Show translation with transcript**. The button changes to [**Show Both**](docs/images/practice-reveal-button.png). The app remembers your choice on this device.
+
 The player supports multiple modes (full cue vs. short cue), play-all with configurable pause strategies, and simultaneous audio recording for comparison.
 
 ---

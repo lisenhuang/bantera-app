@@ -701,6 +701,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get practiceShowTranscript => '書き起こしを表示';
 
   @override
+  String get practiceShowBoth => '両方を表示';
+
+  @override
+  String get practiceShowTranslationWithTranscript => '書き起こしと翻訳を同時に表示';
+
+  @override
+  String get practiceSeparateTranslationHint => 'オフのときは、もう一度タップすると翻訳が表示されます。';
+
+  @override
   String get practiceTranslate => '翻訳';
 
   @override

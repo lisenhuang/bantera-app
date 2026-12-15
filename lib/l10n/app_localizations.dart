@@ -1456,6 +1456,24 @@ abstract class AppLocalizations {
   /// **'Show Transcript'**
   String get practiceShowTranscript;
 
+  /// No description provided for @practiceShowBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Both'**
+  String get practiceShowBoth;
+
+  /// No description provided for @practiceShowTranslationWithTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Show translation with transcript'**
+  String get practiceShowTranslationWithTranscript;
+
+  /// No description provided for @practiceSeparateTranslationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, tap again to translate.'**
+  String get practiceSeparateTranslationHint;
+
   /// No description provided for @practiceTranslate.
   ///
   /// In en, this message translates to:

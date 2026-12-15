@@ -735,6 +735,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get practiceShowTranscript => 'Show Transcript';
 
   @override
+  String get practiceShowBoth => 'Show Both';
+
+  @override
+  String get practiceShowTranslationWithTranscript =>
+      'Show translation with transcript';
+
+  @override
+  String get practiceSeparateTranslationHint =>
+      'When off, tap again to translate.';
+
+  @override
   String get practiceTranslate => 'Translate';
 
   @override

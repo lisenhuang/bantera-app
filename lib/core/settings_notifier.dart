@@ -20,6 +20,7 @@ class SettingsNotifier extends ChangeNotifier {
 
   ThemeMode _themeMode = ThemeMode.system;
   bool _notificationsEnabled = true;
+  bool _showTranslationWithTranscript = false;
   String? _lastTranscriptionLocale;
   AppLocalePreference _appLocalePreference = AppLocalePreference.system;
   bool _isInitialized = false;
@@ -44,6 +45,7 @@ class SettingsNotifier extends ChangeNotifier {
 
   ThemeMode get themeMode => _themeMode;
   bool get notificationsEnabled => _notificationsEnabled;
+  bool get showTranslationWithTranscript => _showTranslationWithTranscript;
   String? get lastTranscriptionLocale => _lastTranscriptionLocale;
   AppLocalePreference get appLocalePreference => _appLocalePreference;
   bool get isInitialized => _isInitialized;
@@ -82,6 +84,8 @@ class SettingsNotifier extends ChangeNotifier {
             _themeMode = _themeModeFromString(decoded['themeMode']?.toString());
             _notificationsEnabled =
                 decoded['notificationsEnabled'] as bool? ?? true;
+            _showTranslationWithTranscript =
+                decoded['showTranslationWithTranscript'] == true;
             final savedLocale = decoded['lastTranscriptionLocale']
                 ?.toString()
                 .trim();
@@ -100,6 +104,7 @@ class SettingsNotifier extends ChangeNotifier {
       _audioLevel = null;
       _themeMode = ThemeMode.system;
       _notificationsEnabled = true;
+      _showTranslationWithTranscript = false;
       _lastTranscriptionLocale = null;
       _appLocalePreference = AppLocalePreference.system;
       _devMockIosMajorVersion = null;
@@ -141,6 +146,13 @@ class SettingsNotifier extends ChangeNotifier {
       notifyListeners();
       _persist();
     }
+  }
+
+  Future<void> setShowTranslationWithTranscript(bool value) async {
+    if (_showTranslationWithTranscript == value) return;
+    _showTranslationWithTranscript = value;
+    notifyListeners();
+    await _persist();
   }
 
   void setAppLocalePreference(AppLocalePreference value) {
@@ -211,6 +223,7 @@ class SettingsNotifier extends ChangeNotifier {
           'hideSameNativeSpeakers': _hideSameNativeSpeakers,
           'themeMode': _themeMode.name,
           'notificationsEnabled': _notificationsEnabled,
+          'showTranslationWithTranscript': _showTranslationWithTranscript,
           'lastTranscriptionLocale': _lastTranscriptionLocale,
           'appLocale': _appLocalePreference.storageValue,
           'devMockIosMajorVersion': _devMockIosMajorVersion,

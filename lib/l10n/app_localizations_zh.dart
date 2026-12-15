@@ -695,6 +695,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get practiceShowTranscript => '显示字幕稿';
 
   @override
+  String get practiceShowBoth => '同时显示';
+
+  @override
+  String get practiceShowTranslationWithTranscript => '同时显示字幕稿和译文';
+
+  @override
+  String get practiceSeparateTranslationHint => '关闭后，再点一次即可查看译文。';
+
+  @override
   String get practiceTranslate => '翻译';
 
   @override
@@ -3487,6 +3496,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get practiceShowTranscript => '顯示文字稿';
+
+  @override
+  String get practiceShowBoth => '同時顯示';
+
+  @override
+  String get practiceShowTranslationWithTranscript => '同時顯示文字稿和譯文';
+
+  @override
+  String get practiceSeparateTranslationHint => '關閉後，再點一下即可查看譯文。';
 
   @override
   String get practiceTranslate => '翻譯';

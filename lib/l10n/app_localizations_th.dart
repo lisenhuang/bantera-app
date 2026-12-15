@@ -730,6 +730,17 @@ class AppLocalizationsTh extends AppLocalizations {
   String get practiceShowTranscript => 'แสดงบทถอดเสียง';
 
   @override
+  String get practiceShowBoth => 'แสดงทั้งคู่';
+
+  @override
+  String get practiceShowTranslationWithTranscript =>
+      'แสดงคำแปลพร้อมบทถอดเสียง';
+
+  @override
+  String get practiceSeparateTranslationHint =>
+      'เมื่อปิด ให้แตะอีกครั้งเพื่อดูคำแปล';
+
+  @override
   String get practiceTranslate => 'แปล';
 
   @override

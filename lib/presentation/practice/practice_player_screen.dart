@@ -21,6 +21,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/apple_system_version.dart';
+import '../../core/settings_notifier.dart';
 import '../../core/user_profile_notifier.dart';
 import '../../core/auth_session_notifier.dart';
 import '../../core/word_activity_notifier.dart';
@@ -49,6 +50,8 @@ import 'session_compare_result_sheet.dart';
 import 'subtitle_word_tokens.dart';
 
 enum SubtitleState { hidden, original, translated }
+
+enum _SubtitleAction { showTranscript, showBoth, translate, hide }
 
 class PracticePlayerScreen extends StatefulWidget {
   const PracticePlayerScreen({
@@ -1373,43 +1376,100 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     }
   }
 
-  Future<void> _handleSubtitleToggle() async {
-    if (_isTranslating) {
-      return;
-    }
+  _SubtitleAction get _subtitleAction {
+    final canTranslate = supportsBuiltInTranslation;
+    final together =
+        canTranslate && SettingsNotifier.instance.showTranslationWithTranscript;
+    return switch (_subtitleState) {
+      SubtitleState.hidden when together => _SubtitleAction.showBoth,
+      SubtitleState.hidden => _SubtitleAction.showTranscript,
+      SubtitleState.original when canTranslate && !together =>
+        _SubtitleAction.translate,
+      _ => _SubtitleAction.hide,
+    };
+  }
 
-    if (!supportsBuiltInTranslation) {
-      if (_subtitleState == SubtitleState.hidden) {
-        setState(() {
-          _subtitleState = SubtitleState.original;
-          _translationErrorMessage = null;
-        });
-        return;
-      }
-      setState(() {
-        _subtitleState = SubtitleState.hidden;
-        _translationErrorMessage = null;
-      });
-      return;
-    }
+  Widget _buildSubtitleButton() {
+    final action = _subtitleAction;
+    final (icon, label) = switch (action) {
+      _SubtitleAction.showTranscript => (
+        CupertinoIcons.eye,
+        _l10n.practiceShowTranscript,
+      ),
+      _SubtitleAction.showBoth => (CupertinoIcons.eye, _l10n.practiceShowBoth),
+      _SubtitleAction.translate => (
+        CupertinoIcons.globe,
+        _l10n.practiceTranslate,
+      ),
+      _SubtitleAction.hide => (
+        CupertinoIcons.eye_slash,
+        _l10n.practiceHideText,
+      ),
+    };
+    final useShortLabel = Platform.isIOS && !supportsBuiltInTranslation;
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      ),
+      onPressed: _isTranslating ? null : () => _handleSubtitleToggle(action),
+      icon: _isTranslating
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(icon),
+      label: Text(
+        _isTranslating
+            ? _l10n.practiceTranslating
+            : useShortLabel
+            ? _l10n.practiceTextLabel
+            : label,
+        semanticsLabel: !_isTranslating && action == _SubtitleAction.showBoth
+            ? _l10n.practiceShowTranslationWithTranscript
+            : null,
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+    );
+  }
 
-    if (_subtitleState == SubtitleState.hidden) {
-      setState(() {
-        _subtitleState = SubtitleState.original;
-        _translationErrorMessage = null;
-      });
-      return;
-    }
+  Future<void> _handleSubtitleToggle(_SubtitleAction action) async {
+    if (_isTranslating) return;
 
-    if (_subtitleState == SubtitleState.original) {
-      await _showTranslatedSubtitle();
-      return;
-    }
-
+    // Keep the transcript readable during setup and if translation is cancelled.
+    final translate =
+        action == _SubtitleAction.showBoth ||
+        action == _SubtitleAction.translate;
     setState(() {
-      _subtitleState = SubtitleState.hidden;
+      _subtitleState = action == _SubtitleAction.hide
+          ? SubtitleState.hidden
+          : SubtitleState.original;
       _translationErrorMessage = null;
+      _isTranslating = translate;
     });
+    if (!translate) return;
+
+    final token = ++_foregroundTranslationToken;
+    try {
+      await _showTranslatedSubtitle(token);
+    } on TranslationException catch (error) {
+      if (!_isCurrentReveal(token)) return;
+      setState(() {
+        _translationErrorMessage =
+            const {
+              'unsupported_language_pair',
+              'no_languages',
+              'unsupported_language',
+            }.contains(error.code)
+            ? null
+            : error.message;
+      });
+    } finally {
+      if (_isCurrentReveal(token)) {
+        setState(() => _isTranslating = false);
+      }
+    }
   }
 
   void _openRecordsSheet() {
@@ -1966,57 +2026,6 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
                     ),
                     child: Builder(
                       builder: (context) {
-                        final transcriptButton = OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 12,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                          ),
-                          onPressed: () {
-                            unawaited(_handleSubtitleToggle());
-                          },
-                          icon: _isTranslating
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Icon(
-                                  !supportsBuiltInTranslation
-                                      ? (_subtitleState == SubtitleState.hidden
-                                            ? CupertinoIcons.eye
-                                            : CupertinoIcons.eye_slash)
-                                      : (_subtitleState == SubtitleState.hidden
-                                            ? CupertinoIcons.eye
-                                            : _subtitleState ==
-                                                  SubtitleState.original
-                                            ? CupertinoIcons.globe
-                                            : CupertinoIcons.eye_slash),
-                                ),
-                          label: Text(
-                            _isTranslating
-                                ? _l10n.practiceTranslating
-                                : Platform.isIOS && !supportsBuiltInTranslation
-                                ? _l10n.practiceTextLabel
-                                : !supportsBuiltInTranslation
-                                ? (_subtitleState == SubtitleState.hidden
-                                      ? _l10n.practiceShowTranscript
-                                      : _l10n.practiceHideText)
-                                : (_subtitleState == SubtitleState.hidden
-                                      ? _l10n.practiceShowTranscript
-                                      : _subtitleState == SubtitleState.original
-                                      ? _l10n.practiceTranslate
-                                      : _l10n.practiceHideText),
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        );
-
                         final actionButtonStyle = OutlinedButton.styleFrom(
                           shape: const StadiumBorder(),
                           padding: const EdgeInsets.all(12),
@@ -2060,7 +2069,12 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
                         return Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Flexible(child: transcriptButton),
+                            Flexible(
+                              child: ListenableBuilder(
+                                listenable: SettingsNotifier.instance,
+                                builder: (context, _) => _buildSubtitleButton(),
+                              ),
+                            ),
                             const SizedBox(width: 8),
                             if (widget.mediaItem.isAudioOnly) ...[
                               OutlinedButton(
@@ -2804,13 +2818,17 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     }
   }
 
-  Future<void> _showTranslatedSubtitle() async {
+  bool _isCurrentReveal(int token) =>
+      mounted && token == _foregroundTranslationToken;
+
+  Future<void> _showTranslatedSubtitle(int token) async {
     if (!supportsBuiltInTranslation) return;
     final sourceLocaleIdentifier = _sourceLocaleIdentifier;
     final targetLocale = await _ensureTranslationLanguage(
       sourceLocaleIdentifier: sourceLocaleIdentifier,
+      token: token,
     );
-    if (!mounted || targetLocale == null) {
+    if (!_isCurrentReveal(token) || targetLocale == null) {
       return;
     }
 
@@ -2825,50 +2843,18 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     final generation = _activateTranslationTarget(targetLocale, cueMode);
     final cachedTranslation = _translatedCueTextsFor(cueMode)[cue.id]?.trim();
 
-    if (cachedTranslation != null && cachedTranslation.isNotEmpty) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _subtitleState = SubtitleState.translated;
-        _translationErrorMessage = null;
-      });
-      unawaited(
-        _translateRemainingCuesInBackground(
-          sourceLocaleIdentifier: sourceLocaleIdentifier,
-          targetLocaleIdentifier: targetLocale,
-          generation: generation,
-          cueMode: cueMode,
-          cues: cues,
-          excludedCueId: cue.id,
-        ),
-      );
-      return;
-    }
-
-    _translationRequestQueue = Future.value();
-    _foregroundTranslationToken++;
-    final myToken = _foregroundTranslationToken;
-    setState(() {
-      _isTranslating = true;
-      _translationErrorMessage = null;
-    });
-
-    try {
+    if (cachedTranslation == null || cachedTranslation.isEmpty) {
+      _translationRequestQueue = Future.value();
       final translated = await _translateCuesSerialized(
         sourceLocaleIdentifier: sourceLocaleIdentifier,
         targetLocaleIdentifier: targetLocale,
         cues: [cue],
       );
-      if (!_isCurrentTranslationGeneration(generation, targetLocale, cueMode) ||
-          !mounted) {
+      if (!_isCurrentReveal(token) ||
+          !_isCurrentTranslationGeneration(generation, targetLocale, cueMode)) {
         return;
       }
-
-      setState(() {
-        _mergeTranslatedCueTexts(cueMode, translated);
-        _subtitleState = SubtitleState.translated;
-      });
+      _mergeTranslatedCueTexts(cueMode, translated);
       unawaited(
         _persistLocalTranslations(
           targetLocaleIdentifier: targetLocale,
@@ -2876,37 +2862,19 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
           translations: translated,
         ),
       );
-      unawaited(
-        _translateRemainingCuesInBackground(
-          sourceLocaleIdentifier: sourceLocaleIdentifier,
-          targetLocaleIdentifier: targetLocale,
-          generation: generation,
-          cueMode: cueMode,
-          cues: cues,
-          excludedCueId: cue.id,
-        ),
-      );
-    } on TranslationException catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _translationErrorMessage =
-            const {
-              'unsupported_language_pair',
-              'no_languages',
-              'unsupported_language',
-            }.contains(error.code)
-            ? null
-            : error.message;
-      });
-    } finally {
-      if (mounted && _foregroundTranslationToken == myToken) {
-        setState(() {
-          _isTranslating = false;
-        });
-      }
     }
+
+    setState(() => _subtitleState = SubtitleState.translated);
+    unawaited(
+      _translateRemainingCuesInBackground(
+        sourceLocaleIdentifier: sourceLocaleIdentifier,
+        targetLocaleIdentifier: targetLocale,
+        generation: generation,
+        cueMode: cueMode,
+        cues: cues,
+        excludedCueId: cue.id,
+      ),
+    );
   }
 
   Future<void> _translateRemainingCuesInBackground({
@@ -3066,60 +3034,22 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
 
   Future<String?> _ensureTranslationLanguage({
     required String sourceLocaleIdentifier,
+    required int token,
   }) async {
-    List<TranslationLocaleOption> locales;
-    try {
-      locales = await TranslationService.instance.fetchSupportedLocales(
-        sourceLocaleIdentifier: sourceLocaleIdentifier,
-      );
-    } on TranslationException catch (error) {
-      if (mounted) {
-        setState(() {
-          _translationErrorMessage =
-              const {
-                'unsupported_language_pair',
-                'no_languages',
-                'unsupported_language',
-              }.contains(error.code)
-              ? null
-              : error.message;
-        });
-      }
-      return null;
-    }
-
-    if (locales.isEmpty) {
-      if (mounted) {
-        setState(() {
-          _translationErrorMessage = null;
-        });
-      }
+    final locales = await TranslationService.instance.fetchSupportedLocales(
+      sourceLocaleIdentifier: sourceLocaleIdentifier,
+    );
+    if (!_isCurrentReveal(token) || locales.isEmpty) {
       return null;
     }
 
     final savedIdentifier = UserProfileNotifier.instance.translationLanguage;
     final savedLocale = _findTranslationLocale(locales, savedIdentifier);
     if (savedLocale != null) {
-      try {
-        await _ensureTranslationAssetsDownloaded(
-          sourceLocaleIdentifier: sourceLocaleIdentifier,
-          target: savedLocale,
-        );
-      } on TranslationException catch (error) {
-        if (mounted) {
-          setState(() {
-            _translationErrorMessage =
-                const {
-                  'unsupported_language_pair',
-                  'no_languages',
-                  'unsupported_language',
-                }.contains(error.code)
-                ? null
-                : error.message;
-          });
-        }
-        return null;
-      }
+      await _ensureTranslationAssetsDownloaded(
+        sourceLocaleIdentifier: sourceLocaleIdentifier,
+        target: savedLocale,
+      );
       return savedLocale.identifier;
     }
 
@@ -3129,42 +3059,27 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       title: _l10n.practiceChooseTranslationLanguageTitle,
       description: _l10n.practiceChooseTranslationLanguageDescription,
     );
-    if (!mounted || selectedLocale == null) {
+    if (!_isCurrentReveal(token) || selectedLocale == null) {
       return null;
     }
 
     final confirmed = await _confirmTranslationLanguageSelection(
       selectedLocale,
     );
-    if (!mounted || !confirmed) {
+    if (!_isCurrentReveal(token) || !confirmed) {
       return null;
     }
 
-    try {
-      await _ensureTranslationAssetsDownloaded(
-        sourceLocaleIdentifier: sourceLocaleIdentifier,
-        target: selectedLocale,
-      );
-    } on TranslationException catch (error) {
-      if (mounted) {
-        setState(() {
-          _translationErrorMessage =
-              const {
-                'unsupported_language_pair',
-                'no_languages',
-                'unsupported_language',
-              }.contains(error.code)
-              ? null
-              : error.message;
-        });
-      }
-      return null;
-    }
+    await _ensureTranslationAssetsDownloaded(
+      sourceLocaleIdentifier: sourceLocaleIdentifier,
+      target: selectedLocale,
+    );
+    if (!_isCurrentReveal(token)) return null;
 
     final saved = await UserProfileNotifier.instance.updateTranslationLanguage(
       selectedLocale.identifier,
     );
-    if (!mounted) {
+    if (!_isCurrentReveal(token)) {
       return null;
     }
     if (!saved) {
@@ -4091,6 +4006,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     setState(() {
       _currentCueIndex = nextIndex;
       _subtitleState = SubtitleState.hidden;
+      _translationErrorMessage = null;
       _isPlaying = false;
       _isTranslating = false;
       _foregroundTranslationToken++;
@@ -4134,8 +4050,10 @@ class _PracticeSettingsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final settings = SettingsNotifier.instance;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -4144,9 +4062,19 @@ class _PracticeSettingsSheet extends StatelessWidget {
             if (showTranslationRow) ...[
               ListTile(
                 leading: const Icon(Icons.translate_outlined),
-                title: const Text('Translation language'),
+                title: Text(l10n.quickTranslationLanguageLabel),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: onPickTranslationLanguage,
+              ),
+              ListenableBuilder(
+                listenable: settings,
+                builder: (context, _) => SwitchListTile(
+                  secondary: const Icon(CupertinoIcons.eye),
+                  title: Text(l10n.practiceShowTranslationWithTranscript),
+                  subtitle: Text(l10n.practiceSeparateTranslationHint),
+                  value: settings.showTranslationWithTranscript,
+                  onChanged: settings.setShowTranslationWithTranscript,
+                ),
               ),
               if (canPickSentenceMode) const Divider(height: 1),
             ],

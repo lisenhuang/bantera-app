@@ -738,6 +738,17 @@ class AppLocalizationsPl extends AppLocalizations {
   String get practiceShowTranscript => 'Pokaż transkrypcję';
 
   @override
+  String get practiceShowBoth => 'Pokaż oba teksty';
+
+  @override
+  String get practiceShowTranslationWithTranscript =>
+      'Pokaż tłumaczenie wraz z transkrypcją';
+
+  @override
+  String get practiceSeparateTranslationHint =>
+      'Gdy ta opcja jest wyłączona, stuknij ponownie, aby przetłumaczyć.';
+
+  @override
   String get practiceTranslate => 'Przetłumacz';
 
   @override

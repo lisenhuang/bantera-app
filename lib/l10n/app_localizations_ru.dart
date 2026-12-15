@@ -735,6 +735,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get practiceShowTranscript => 'Показать текст';
 
   @override
+  String get practiceShowBoth => 'Показать оба';
+
+  @override
+  String get practiceShowTranslationWithTranscript =>
+      'Показывать перевод вместе с текстом';
+
+  @override
+  String get practiceSeparateTranslationHint =>
+      'Если выключено, нажмите ещё раз, чтобы увидеть перевод.';
+
+  @override
   String get practiceTranslate => 'Перевести';
 
   @override
