@@ -6,3 +6,6 @@
 "share.saved" = "Video disimpan. Buka Bantera untuk berlatih.";
 "share.tooLarge" = "Video melebihi batas 250 MB. Pilih video yang lebih kecil.";
 "share.failed" = "Video tidak dapat dimuat. Coba lagi atau bagikan postingan publik.";
+"share.open" = "Buka Bantera";
+"share.openManually" = "Jika Bantera tidak terbuka, ketuk Bantera di Layar Utama. Video Anda akan siap untuk latihan.";
+"share.done" = "Selesai";

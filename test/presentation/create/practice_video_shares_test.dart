@@ -8,6 +8,35 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const channel = MethodChannel('bantera/practice_video_shares');
 
+  testWidgets('resume during an empty read checks once more for a new share', (
+    tester,
+  ) async {
+    final firstRead = Completer<String?>();
+    var reads = 0;
+    final opened = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      _,
+    ) async {
+      reads++;
+      if (reads == 1) return firstRead.future;
+      return reads == 2 ? '/tmp/new.mov' : null;
+    });
+    final shares = PracticeVideoShares(
+      interactions: ValueNotifier(true),
+      canPresent: () => true,
+      open: (path) async => opened.add(path),
+      onError: () => fail('Unexpected import error'),
+    )..check();
+    addTearDown(shares.dispose);
+    await tester.pump();
+    shares.check();
+    await tester.pump();
+    firstRead.complete(null);
+    await tester.pumpAndSettle();
+    expect(opened, ['/tmp/new.mov']);
+    expect(reads, 3);
+  });
+
   testWidgets('defers while busy and opens one practice screen at a time', (
     tester,
   ) async {

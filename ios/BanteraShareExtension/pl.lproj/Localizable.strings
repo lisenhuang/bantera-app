@@ -6,3 +6,6 @@
 "share.saved" = "Film zapisany. Otwórz Bantera, aby ćwiczyć.";
 "share.tooLarge" = "Film przekracza limit 250 MB. Wybierz mniejszy film.";
 "share.failed" = "Nie udało się wczytać filmu. Spróbuj ponownie lub udostępnij publiczny post.";
+"share.open" = "Otwórz Bantera";
+"share.openManually" = "Jeśli aplikacja Bantera się nie otworzyła, stuknij jej ikonę na ekranie początkowym. Film będzie gotowy do ćwiczeń.";
+"share.done" = "Gotowe";

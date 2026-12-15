@@ -6,3 +6,6 @@
 "share.saved" = "视频已保存。打开 Bantera 开始练习。";
 "share.tooLarge" = "视频超过 250 MB，请选择较小的视频。";
 "share.failed" = "无法加载此视频。请重试或分享公开帖子。";
+"share.open" = "打开 Bantera";
+"share.openManually" = "如果 Bantera 没有打开，请在主屏幕上轻点 Bantera。视频已保存，打开后即可练习。";
+"share.done" = "完成";

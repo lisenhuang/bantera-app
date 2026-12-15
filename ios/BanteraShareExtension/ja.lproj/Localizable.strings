@@ -6,3 +6,6 @@
 "share.saved" = "動画を保存しました。Banteraを開いて練習してください。";
 "share.tooLarge" = "動画が250 MBを超えています。より小さい動画を選択してください。";
 "share.failed" = "動画を読み込めませんでした。もう一度試すか、公開投稿を共有してください。";
+"share.open" = "Banteraを開く";
+"share.openManually" = "Banteraが開かない場合は、ホーム画面でBanteraをタップしてください。保存した動画ですぐに練習できます。";
+"share.done" = "完了";

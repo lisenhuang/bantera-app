@@ -21,6 +21,7 @@ class PracticeVideoShares {
 
   bool _disposed = false;
   bool _checking = false;
+  bool _checkAgain = false;
   bool _scheduled = false;
   bool _waiting = false;
   String? _pendingPath;
@@ -48,7 +49,12 @@ class PracticeVideoShares {
   }
 
   Future<void> _drain() async {
-    if (_disposed || _checking) return;
+    if (_disposed) return;
+    if (_checking) {
+      // A share can arrive after the native read but before its reply.
+      _checkAgain = true;
+      return;
+    }
     if (!canPresent()) {
       _defer();
       return;
@@ -66,13 +72,17 @@ class PracticeVideoShares {
       _pendingPath = null;
       await open(path);
       // Another share can arrive while the first practice session is open.
-      check();
+      _checkAgain = true;
     } on PlatformException {
       if (!_disposed) onError();
     } on MissingPluginException {
       // An older host has no share extension.
     } finally {
       _checking = false;
+      if (_checkAgain) {
+        _checkAgain = false;
+        check();
+      }
     }
   }
 

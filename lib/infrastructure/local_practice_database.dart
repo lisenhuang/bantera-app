@@ -188,6 +188,10 @@ class LocalPracticeDatabase extends _$LocalPracticeDatabase {
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS practice_cue_order '
+        'ON local_practice_cue_entries (item_id, cue_index)',
+      );
     },
   );
 }

@@ -2,13 +2,13 @@ import AVFoundation
 import Foundation
 import ImageIO
 
-/// Same on-device resolution order and limits as Stereo Shift. Keep the
-/// ephemeral session alive through preview selection and the final download.
+/// Keep the ephemeral session alive through preview selection and the final download.
 final class InstagramVideoImporter: Sendable {
     private let session: URLSession
 
     init() {
         let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpShouldSetCookies = false
         configuration.httpMaximumConnectionsPerHost = 4
         configuration.timeoutIntervalForRequest = 30
         configuration.timeoutIntervalForResource = 180
@@ -18,30 +18,20 @@ final class InstagramVideoImporter: Sendable {
     deinit { session.invalidateAndCancel() }
 
     func resolve(_ url: URL) async throws -> [InstagramVideo] {
-        guard let post = InstagramLink.canonicalURL(url) else { throw InstagramImportError.invalidLink }
-        do {
-            let embed = try await page(post.appendingPathComponent("embed", isDirectory: true))
-            if let videos = try InstagramPost.publicEmbedCandidates(in: embed, postURL: post) {
-                return videos
-            }
-        } catch InstagramImportError.unavailable {
-            // Some posts only expose video in the public post HTML.
-        }
-        let html = try await page(post)
-        return try InstagramPost.candidates(in: html, postURL: post)
+        try await InstagramPost.resolve(url, page: page)
     }
 
-    private func page(_ url: URL) async throws -> String {
-        let (file, mime) = try await fetch(url, media: false, limitMB: 4)
+    private func page(_ url: URL) async throws -> (html: String, finalURL: URL) {
+        let (file, mime, finalURL) = try await fetch(url, media: false, limitMB: 4)
         defer { try? FileManager.default.removeItem(at: file) }
         guard mime == "text/html", let html = try? String(contentsOf: file, encoding: .utf8) else {
             throw InstagramImportError.unavailable
         }
-        return html
+        return (html, finalURL)
     }
 
     func thumbnail(_ url: URL) async throws -> CGImage {
-        let (file, mime) = try await fetch(url, media: true, limitMB: 8)
+        let (file, mime, _) = try await fetch(url, media: true, limitMB: 8)
         defer { try? FileManager.default.removeItem(at: file) }
         guard mime.hasPrefix("image/"), let source = CGImageSourceCreateWithURL(file as CFURL, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
@@ -54,7 +44,7 @@ final class InstagramVideoImporter: Sendable {
     }
 
     func download(_ video: InstagramVideo) async throws -> URL {
-        let (file, mime) = try await fetch(video.url, media: true, limitMB: 250)
+        let (file, mime, _) = try await fetch(video.url, media: true, limitMB: 250)
         defer { try? FileManager.default.removeItem(at: file) }
         guard mime.hasPrefix("video/") || mime == "application/octet-stream" else {
             throw InstagramImportError.invalidMedia
@@ -74,7 +64,7 @@ final class InstagramVideoImporter: Sendable {
         }
     }
 
-    private func fetch(_ url: URL, media: Bool, limitMB: Int64) async throws -> (URL, String) {
+    private func fetch(_ url: URL, media: Bool, limitMB: Int64) async throws -> (URL, String, URL) {
         try Task.checkCancellation()
         let limit = limitMB * 1_024 * 1_024
         let delegate = InstagramDownloadGuard(limit: limit, media: media)
@@ -100,8 +90,9 @@ final class InstagramVideoImporter: Sendable {
             }
             guard (200...299).contains(http.statusCode) else { throw InstagramImportError.unavailable }
             let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            guard size > 0 else { throw InstagramImportError.unavailable }
             guard size <= limit else { throw InstagramImportError.tooLarge }
-            return (file, response.mimeType ?? "")
+            return (file, response.mimeType ?? "", finalURL)
         } catch {
             try? FileManager.default.removeItem(at: file)
             throw error

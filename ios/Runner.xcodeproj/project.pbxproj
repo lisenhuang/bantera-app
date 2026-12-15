@@ -44,6 +44,8 @@
 		9656D49F9D7925E0229F13C4 /* BanteraShareExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 4FBF45F9BB77F80D3032CADB /* BanteraShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AF36CE1ED459C7E7FA16C5D6 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33AE9AE1EAA2A90D3571CE34 /* ShareViewController.swift */; };
 		B99A2D14E0E8B8C39C244DD2 /* InstagramPost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC27FFB6034F3557B5355346 /* InstagramPost.swift */; };
+		9D819AEBE8986CE6D5BBAA35 /* InstagramShareInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A269586CEE91584672C44FB /* InstagramShareInput.swift */; };
+		29A26626B5184572CAE45BBE /* InstagramShareInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A269586CEE91584672C44FB /* InstagramShareInput.swift */; };
 		C5D0D7A166899950D8DD4072 /* InstagramVideoImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68479FEA7B0DABAEEC8846F4 /* InstagramVideoImporter.swift */; };
 		16A2ED11F8EAEF9FE856401A /* PracticeVideoInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63E7CE3CF12BE7270698D2F0 /* PracticeVideoInbox.swift */; };
 		94CD5C863EA88ED1504FC4B6 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = BA9DE1939677D6177310FDCE /* Localizable.strings */; };
@@ -175,6 +177,7 @@
 		4FBF45F9BB77F80D3032CADB /* BanteraShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BanteraShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		33AE9AE1EAA2A90D3571CE34 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		CC27FFB6034F3557B5355346 /* InstagramPost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramPost.swift; sourceTree = "<group>"; };
+		8A269586CEE91584672C44FB /* InstagramShareInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramShareInput.swift; sourceTree = "<group>"; };
 		68479FEA7B0DABAEEC8846F4 /* InstagramVideoImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramVideoImporter.swift; sourceTree = "<group>"; };
 		778622E75EAE97F80379F9B9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		19752AC8B7400B6454F54C65 /* BanteraShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BanteraShareExtension.entitlements; sourceTree = "<group>"; };
@@ -384,6 +387,7 @@
 			children = (
 				33AE9AE1EAA2A90D3571CE34 /* ShareViewController.swift */,
 				CC27FFB6034F3557B5355346 /* InstagramPost.swift */,
+				8A269586CEE91584672C44FB /* InstagramShareInput.swift */,
 				68479FEA7B0DABAEEC8846F4 /* InstagramVideoImporter.swift */,
 				778622E75EAE97F80379F9B9 /* Info.plist */,
 				19752AC8B7400B6454F54C65 /* BanteraShareExtension.entitlements */,
@@ -746,6 +750,7 @@
 			files = (
 				46FFB278B821F5304BA6C811 /* InstagramVideoTests.swift in Sources */,
 				16019D1AEAA184038D1E7FAA /* InstagramPost.swift in Sources */,
+				29A26626B5184572CAE45BBE /* InstagramShareInput.swift in Sources */,
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
 				7172B18174E135DE8F8AD504 /* BanteraPracticeSnapshot.swift in Sources */,
 				B816E9111B610BE01D18E373 /* BanteraPracticeWidget.swift in Sources */,
@@ -788,6 +793,7 @@
 			files = (
 				AF36CE1ED459C7E7FA16C5D6 /* ShareViewController.swift in Sources */,
 				B99A2D14E0E8B8C39C244DD2 /* InstagramPost.swift in Sources */,
+				9D819AEBE8986CE6D5BBAA35 /* InstagramShareInput.swift in Sources */,
 				C5D0D7A166899950D8DD4072 /* InstagramVideoImporter.swift in Sources */,
 				16A2ED11F8EAEF9FE856401A /* PracticeVideoInbox.swift in Sources */,
 			);

@@ -17,6 +17,8 @@ import '../../infrastructure/video_processing_service.dart';
 import '../practice/practice_player_screen.dart';
 import '../shared/delete_practice_video_dialog.dart';
 import '../shared/locale_flag.dart';
+import '../shared/swipe_action_reveal.dart';
+import 'practice_video_cover.dart';
 
 class LocalVideoPracticeScreen extends StatefulWidget {
   const LocalVideoPracticeScreen({
@@ -42,6 +44,7 @@ class LocalVideoPracticeScreen extends StatefulWidget {
 class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
   final ImagePicker _imagePicker = ImagePicker();
   final _scroll = ScrollController();
+  final _covers = PracticeVideoCoverQueue();
 
   LocalPracticeRepository get _repository =>
       widget.repository ?? LocalPracticeRepository.instance;
@@ -292,26 +295,40 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
             Text(l10n.createLocalVideosEmptyHint, style: theme.textTheme.bodyMedium)
           else ...[
             for (final video in videos.take(_expanded ? videos.length : previewCount))
-              ListTile(
+              SwipeActionReveal(
                 key: ValueKey(video.id),
-                contentPadding: EdgeInsets.zero,
-                leading: _busyVideo == video.id
-                    ? const SizedBox.square(
-                        dimension: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(Icons.play_circle_outline, color: theme.colorScheme.primary),
-                title: Text(video.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text([
-                  dates.formatCompactDate((video.lastOpenedAt ?? video.createdAt).toLocal()),
-                  _formatDuration(video.durationMs),
-                  video.spokenLanguage,
-                ].join(' · ')),
-                onTap: _busy ? null : () => _historyAction(video, delete: false),
-                trailing: IconButton(
-                  tooltip: l10n.deleteLabel,
-                  onPressed: _busy ? null : () => _historyAction(video, delete: true),
-                  icon: const Icon(Icons.delete_outline_rounded),
+                surfaceColor: theme.colorScheme.surface,
+                actions: [
+                  if (!_busy)
+                    SwipeRevealAction(
+                      label: l10n.deleteLabel,
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      onPressed: () => _historyAction(video, delete: true),
+                      backgroundColor: theme.colorScheme.errorContainer,
+                      foregroundColor: theme.colorScheme.onErrorContainer,
+                    ),
+                ],
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  horizontalTitleGap: 12,
+                  leading: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      PracticeVideoCover(path: video.localVideoPath, queue: _covers),
+                      if (_busyVideo == video.id)
+                        const SizedBox.square(
+                          dimension: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                    ],
+                  ),
+                  title: Text(video.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text([
+                    dates.formatCompactDate((video.lastOpenedAt ?? video.createdAt).toLocal()),
+                    _formatDuration(video.durationMs),
+                    video.spokenLanguage,
+                  ].join(' · ')),
+                  onTap: _busy ? null : () => _historyAction(video, delete: false),
                 ),
               ),
             if (videos.length > previewCount)

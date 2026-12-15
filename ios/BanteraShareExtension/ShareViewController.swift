@@ -2,6 +2,7 @@ import AVFoundation
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+import UserNotifications
 
 final class ShareViewController: UIViewController {
     override func viewDidLoad() {
@@ -16,10 +17,7 @@ final class ShareViewController: UIViewController {
     }
 }
 
-private enum SharedVideo {
-    case instagram(InstagramVideo)
-    case movie(URL)
-
+private extension SharedVideo {
     func thumbnail(using importer: InstagramVideoImporter) async throws -> CGImage? {
         switch self {
         case .instagram(let video):
@@ -41,48 +39,14 @@ private final class ShareInput {
     deinit { try? FileManager.default.removeItem(at: directory) }
 
     func videos(in items: [NSExtensionItem]) async throws -> [SharedVideo] {
-        let providers = items.flatMap { $0.attachments ?? [] }
-        var texts = items.compactMap { $0.attributedContentText?.string }
-        for provider in providers {
-            try Task.checkCancellation()
-            for type in [UTType.url, .plainText] where provider.hasItemConformingToTypeIdentifier(type.identifier) {
-                if type == .url && provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) { continue }
-                let text: String = await withCheckedContinuation { continuation in
-                    provider.loadItem(forTypeIdentifier: type.identifier, options: nil) { item, _ in
-                        let text = (item as? URL)?.absoluteString ?? (item as? String)
-                            ?? (item as? Data).flatMap { String(data: $0, encoding: .utf8) }
-                        continuation.resume(returning: text ?? "")
-                    }
-                }
-                texts.append(text)
-            }
+        let links = try await InstagramLink.links(in: items)
+        return try await SharedVideo.load(links: links, resolve: importer.resolve) {
+            try await attachedMovies(in: items.flatMap { $0.attachments ?? [] })
         }
-        let detector = try NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
-        var seen = Set<URL>()
-        let links = texts.flatMap { text in
-            detector.matches(in: text, range: NSRange(text.startIndex..., in: text))
-                .compactMap { $0.url.flatMap(InstagramLink.canonicalURL) }
-        }.filter { seen.insert($0).inserted }
+    }
 
-        // Prefer the post itself over any preview supplied by the host.
-        var videos = [SharedVideo]()
-        if !links.isEmpty {
-            var failure: Error?
-            var seenVideos = Set<URL>()
-            for link in links.prefix(20) {
-                try Task.checkCancellation()
-                do {
-                    let matches = try await importer.resolve(link)
-                    videos += matches.filter { seenVideos.insert($0.url).inserted }.map(SharedVideo.instagram)
-                } catch {
-                    failure = error
-                }
-            }
-            if videos.isEmpty, let failure { throw failure }
-            return videos
-        }
-
-        // Instagram and other share hosts may supply actual movies instead of links.
+    private func attachedMovies(in providers: [NSItemProvider]) async throws -> [URL] {
+        var videos = [URL]()
         for provider in providers {
             try Task.checkCancellation()
             guard let type = [UTType.movie, .video].first(where: {
@@ -92,7 +56,7 @@ private final class ShareInput {
             do {
                 let file = try await copyMovie(provider, type: type)
                 try await InstagramVideoImporter.validate(file)
-                videos.append(.movie(file))
+                videos.append(file)
             } catch {
                 // A broken attachment must not hide other valid videos.
                 try Task.checkCancellation()
@@ -140,13 +104,20 @@ private struct PracticeShareView: View {
     @State private var videos = [SharedVideo]()
     @State private var selection: Int?
     @State private var message: LocalizedStringKey?
+    @State private var saved = false
+    @State private var attemptedOpen = false
     @State private var finished = false
     @State private var task: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 20) {
             Text(verbatim: "Bantera").font(.headline)
-            if let message {
+            if saved {
+                ViewThatFits(in: .vertical) {
+                    savedVideo.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { savedVideo }
+                }
+            } else if let message {
                 Text(message).multilineTextAlignment(.center)
             } else if videos.count > 1 && selection == nil {
                 Text("share.choose").font(.title3.bold())
@@ -167,10 +138,12 @@ private struct PracticeShareView: View {
             } else {
                 ProgressView("share.loading")
             }
-            Button(message == nil ? LocalizedStringKey("share.cancel") : "share.close") {
-                finish(cancelled: message == nil)
+            if !saved {
+                Button(message == nil ? LocalizedStringKey("share.cancel") : "share.close") {
+                    finish(cancelled: message == nil)
+                }
+                .buttonStyle(.bordered)
             }
-            .buttonStyle(.bordered)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -179,6 +152,34 @@ private struct PracticeShareView: View {
             task = Task { await load() }
         }
         .onDisappear { task?.cancel() }
+    }
+
+    private var savedVideo: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.largeTitle)
+                .foregroundStyle(.green)
+                .accessibilityHidden(true)
+            if attemptedOpen {
+                Text("share.openManually")
+                Button("share.done") { finish(cancelled: false) }
+            } else {
+                Text("share.saved")
+                Button("share.open") {
+                    // Show the fallback even if the host never replies to the request.
+                    attemptedOpen = true
+                    Task {
+                        if await context.open(URL(string: "bantera://practice/video")!) {
+                            finish(cancelled: false)
+                        }
+                    }
+                }
+            }
+        }
+        .multilineTextAlignment(.center)
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .tint(Color(red: 0.42, green: 0.31, blue: 0.90))
     }
 
     private func finish(cancelled: Bool) {
@@ -210,15 +211,25 @@ private struct PracticeShareView: View {
         do {
             try await input.publish(video)
             try Task.checkCancellation()
-            // Share extensions may be denied an app switch. The file is already
-            // queued, so manual launch and automatic launch use the same path.
-            message = "share.saved"
-            context.open(URL(string: "bantera://practice/video")!) { opened in
-                if opened { Task { @MainActor in finish(cancelled: false) } }
-            }
+            saved = true
+            await notifyIfAllowed()
         } catch {
             showError(error)
         }
+    }
+
+    private func notifyIfAllowed() async {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        guard !Task.isCancelled, settings.authorizationStatus == .authorized,
+              settings.alertSetting == .enabled else { return }
+        let content = UNMutableNotificationContent()
+        content.body = NSLocalizedString("share.saved", comment: "Tap to open the shared video in Bantera")
+        // One quiet, generic banner. Never include the URL, filename or transcript.
+        let request = UNNotificationRequest(
+            identifier: PracticeVideoInbox.notificationID, content: content, trigger: nil
+        )
+        try? await center.add(request)
     }
 
     private func showError(_ error: Error) {

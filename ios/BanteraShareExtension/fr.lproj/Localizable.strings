@@ -6,3 +6,6 @@
 "share.saved" = "Vidéo enregistrée. Ouvrez Bantera pour vous entraîner.";
 "share.tooLarge" = "La vidéo dépasse 250 Mo. Choisissez une vidéo plus petite.";
 "share.failed" = "Impossible de charger la vidéo. Réessayez ou partagez une publication publique.";
+"share.open" = "Ouvrir Bantera";
+"share.openManually" = "Si Bantera ne s’est pas ouverte, touchez Bantera sur l’écran d’accueil. Votre vidéo sera prête pour l’entraînement.";
+"share.done" = "Terminé";

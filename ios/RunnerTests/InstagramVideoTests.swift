@@ -1,9 +1,112 @@
 import Foundation
+import UIKit
+import UniformTypeIdentifiers
 import XCTest
 @testable import Runner
 
 final class InstagramVideoTests: XCTestCase {
     private let post = URL(string: "https://www.instagram.com/p/ABC/")!
+
+    func testShareTokensAreNotPostShortcodes() throws {
+        for path in ["share/Tok_1-a", "share/reel/Tok_1-a", "share/p/Tok_1-a", "share/reels/Tok_1-a", "share/tv/Tok_1-a"] {
+            let url = try XCTUnwrap(URL(string: "https://m.instagram.com/\(path)/?igsh=tracking#fragment"))
+            XCTAssertNil(InstagramLink.canonicalURL(url))
+            XCTAssertEqual(InstagramLink.sharedURL(url)?.absoluteString, "https://www.instagram.com/\(path)")
+        }
+        for link in ["https://www.instagram.com/share/", "https://instagram.com/share/me/Token",
+                     "https://www.instagram.com/share/p/Token/more", "https://instagram.com/share/../",
+                     "https://www.instagram.com.evil.test/share/Token", "https://evil.test@instagram.com/share/Token",
+                     "http://instagram.com/share/Token", "https://instagram.com:8080/share/Token"] {
+            XCTAssertNil(InstagramLink.sharedURL(try XCTUnwrap(URL(string: link))), link)
+        }
+    }
+
+    func testReadsShareURLTextAndAttributedTitleOnceEach() async throws {
+        let share = try XCTUnwrap(URL(string: "https://www.instagram.com/share/Token_1"))
+        let item = NSExtensionItem()
+        item.attachments = [
+            NSItemProvider(item: share as NSURL, typeIdentifier: UTType.url.identifier),
+            NSItemProvider(item: NSAttributedString(string: "Watch \(post)"), typeIdentifier: UTType.text.identifier)
+        ]
+        item.attributedContentText = NSAttributedString(string: "\(share)?igsh=tracking")
+        let other = try XCTUnwrap(URL(string: "https://www.instagram.com/share/reel/Other-2"))
+        item.attributedTitle = NSAttributedString(string: "Watch this", attributes: [.link: other])
+        let links = try await InstagramLink.links(in: [item])
+        XCTAssertEqual(links, [share, post, other])
+
+        let titleOnly = NSExtensionItem()
+        titleOnly.attributedTitle = NSAttributedString(string: "Reel \(share)")
+        let titleLinks = try await InstagramLink.links(in: [titleOnly])
+        XCTAssertEqual(titleLinks, [share])
+    }
+
+    func testShareRedirectUsesRealPostAndFallsBackWhenEmbedRequiresLogin() async throws {
+        for path in ["share/Tok_1", "share/reel/Tok_1"] {
+            let link = try XCTUnwrap(URL(string: "https://www.instagram.com/\(path)?igsh=tracking"))
+            var requests = [String]()
+            let videos = try await InstagramPost.resolve(link) { url in
+                requests.append(url.absoluteString)
+                if requests.count == 1 {
+                    return ("", URL(string: "https://instagram.com/creator/reel/ABC/?igsh=tracking")!)
+                }
+                if url.lastPathComponent == "embed" { throw InstagramImportError.loginRequired }
+                return (#"<script>{"code":"ABC","video_url":"https://cdninstagram.com/real.mp4"}</script>"#, url)
+            }
+            XCTAssertEqual(requests, ["https://www.instagram.com/\(path)",
+                                      "https://www.instagram.com/reel/ABC/embed/",
+                                      "https://www.instagram.com/reel/ABC/"])
+            XCTAssertEqual(videos.map(\.url.lastPathComponent), ["real.mp4"])
+        }
+    }
+
+    func testShareRedirectRequiresAnInstagramPost() async throws {
+        let share = URL(string: "https://instagram.com/share/Token")!
+        for destination in ["https://example.com/reel/ABC/", "https://instagram.com/accounts/login/",
+                            "https://instagram.com/share/reel/AnotherToken", "https://instagram.com/explore/"] {
+            var calls = 0
+            do {
+                _ = try await InstagramPost.resolve(share) { _ in
+                    calls += 1
+                    return ("", URL(string: destination)!)
+                }
+                XCTFail("Unexpected redirect accepted")
+            } catch InstagramImportError.unavailable {}
+            XCTAssertEqual(calls, 1)
+        }
+    }
+
+    func testReelWithImageEmbedChecksPublicPostAndRejectsBlockedMedia() async throws {
+        let reel = URL(string: "https://www.instagram.com/reel/ABC/")!
+        let videos = try await InstagramPost.resolve(reel) { url in
+            if url.lastPathComponent == "embed" {
+                return (#"<div class="Embed" data-permalink="https://instagram.com/p/ABC/" data-media-type="GraphImage">"#, url)
+            }
+            XCTAssertEqual(url, reel)
+            return (#"<script>{"code":"ABC","is_video":false,"video_url":"https://cdninstagram.com/full.mp4"}</script>"#, url)
+        }
+        XCTAssertEqual(videos.map(\.url.lastPathComponent), ["full.mp4"])
+        let blocked = #"<script>{"code":"ABC","copyright_blocked":true,"video_url":"https://cdninstagram.com/blocked.mp4"}</script>"#
+        XCTAssertThrowsError(try InstagramPost.candidates(in: blocked, postURL: reel))
+    }
+
+    func testAttachedMovieSurvivesMissingOrUnavailableInstagramVideo() async throws {
+        let movie = URL(fileURLWithPath: "/tmp/shared.mov")
+        let failed = try await SharedVideo.load(links: [post], resolve: { _ in
+            throw InstagramImportError.unavailable
+        }, attachments: { [movie] })
+        XCTAssertEqual(failed, [.movie(movie)])
+        let empty = try await SharedVideo.load(links: [post], resolve: { _ in [] }, attachments: { [movie] })
+        XCTAssertEqual(empty, [.movie(movie)])
+    }
+
+    func testResolvedPostDoesNotAlsoLoadItsPreviewAttachment() async throws {
+        let clip = InstagramVideo(url: URL(string: "https://cdninstagram.com/full.mp4")!, thumbnailURL: nil)
+        let videos = try await SharedVideo.load(links: [post], resolve: { _ in [clip, clip] }) {
+            XCTFail("The host preview must not be offered alongside the post")
+            return []
+        }
+        XCTAssertEqual(videos, [.instagram(clip)])
+    }
 
     func testPostLinksStripTrackingAndRejectUntrustedOrigins() {
         let link = URL(string: "https://m.instagram.com/artist.name/reels/A_b-1/?igsh=tracking&img_index=2")!
@@ -76,6 +179,52 @@ final class InstagramVideoTests: XCTestCase {
         XCTAssertEqual(try InstagramPost.candidates(in: html, postURL: reel), [])
     }
 
+    func testIncompleteVideoPreviewDoesNotHideTheFullPostOrOpenGraphVideo() throws {
+        let preview = #"<script>{"code":"ABC","media_type":2,"is_video":true}</script>"#
+        let full = #"<script>{"shortcode":"ABC","video_url":"https://cdninstagram.com/full.mp4"}</script>"#
+        let tags = #"""
+        <meta property="og:url" content="https://www.instagram.com/reel/ABC/">
+        <meta property="og:video" content="https://cdninstagram.com/movie.mp4">
+        """#
+        XCTAssertEqual(try InstagramPost.candidates(in: preview + full, postURL: post).first?.url.lastPathComponent, "full.mp4")
+        XCTAssertEqual(try InstagramPost.candidates(in: preview + tags, postURL: post).first?.url.lastPathComponent, "movie.mp4")
+        XCTAssertThrowsError(try InstagramPost.candidates(in: preview + tags.replacingOccurrences(of: "/ABC/", with: "/DEF/"), postURL: post))
+        let gate = #"<script>{"code":"ABC","if_not_gated_logged_out":null,"gating_ruling":{}}</script>"#
+        XCTAssertThrowsError(try InstagramPost.candidates(in: preview + gate + tags, postURL: post)) {
+            XCTAssertEqual($0 as? InstagramImportError, .loginRequired)
+        }
+    }
+
+    func testPhotoPreviewDoesNotHideVideoOrLoginGateForTheSamePost() throws {
+        let poster = #"<script>{"code":"ABC","media_type":1,"is_video":false}</script>"#
+        let video = #"<script>{"shortcode":"ABC","video_url":"https://cdninstagram.com/full.mp4"}</script>"#
+        let tags = #"""
+        <meta property="og:url" content="https://instagram.com/reel/ABC/">
+        <meta property="og:video" content="https://cdninstagram.com/tag.mp4">
+        """#
+        let gate = #"<script>{"code":"ABC","if_not_gated_logged_out":null,"gating_ruling":{}}</script>"#
+        XCTAssertEqual(try InstagramPost.candidates(in: poster + video, postURL: post).first?.url.lastPathComponent, "full.mp4")
+        XCTAssertEqual(try InstagramPost.candidates(in: poster + tags, postURL: post).first?.url.lastPathComponent, "tag.mp4")
+        XCTAssertEqual(try InstagramPost.candidates(in: poster, postURL: post), [])
+        XCTAssertEqual(try InstagramPost.candidates(in: poster + tags.replacingOccurrences(of: "ABC", with: "XYZ"), postURL: post), [])
+        XCTAssertThrowsError(try InstagramPost.candidates(in: poster + gate + tags, postURL: post)) {
+            XCTAssertEqual($0 as? InstagramImportError, .loginRequired)
+        }
+        let records: [[String: Any]] = [
+            ["code": "ABC", "video_url": "https://cdninstagram.com/full.mp4"],
+            ["code": "ABC", "is_video": false]
+        ]
+        XCTAssertEqual(try InstagramPost.candidates(inJSON: records, postURL: post)?.first?.url.lastPathComponent, "full.mp4")
+    }
+
+    func testCarouselWithOnlyVideoPostersNeedsPostPageFallback() throws {
+        let carousel: [String: Any] = ["code": "ABC", "carousel_media": [
+            ["media_type": 1, "display_url": "https://cdninstagram.com/photo.jpg"],
+            ["is_video": true, "display_url": "https://cdninstagram.com/poster.jpg"]
+        ]]
+        XCTAssertNil(try InstagramPost.candidates(inJSON: carousel, postURL: post))
+    }
+
     func testOpenGraphFallbackRequiresMatchingPostAndHonorsLoginGate() throws {
         let html = """
         <meta property="og:url" content="https://instagram.com/p/ABC/">
@@ -105,5 +254,24 @@ final class InstagramVideoTests: XCTestCase {
         XCTAssertTrue(result.lastPathComponent.hasPrefix("Instagram-"))
         XCTAssertEqual(try Data(contentsOf: result), Data([1, 2, 3]))
         XCTAssertNil(try inbox.take())
+    }
+
+    func testShareOrderFollowsPublicationInsteadOfOriginalFileDates() throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: folder) }
+        let inbox = PracticeVideoInbox(directory: folder)
+        for index in [2, 1] {
+            let file = folder.appendingPathComponent(".clip.mov")
+            try Data([UInt8(index)]).write(to: file)
+            try fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: Double(index))], ofItemAtPath: file.path)
+            try inbox.publish(file, instagram: false)
+        }
+        for index in [2, 1] {
+            let file = try XCTUnwrap(inbox.take())
+            defer { try? fm.removeItem(at: file) }
+            XCTAssertEqual(try Data(contentsOf: file), Data([UInt8(index)]))
+        }
     }
 }

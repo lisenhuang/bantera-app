@@ -3,6 +3,7 @@ import Foundation
 /// The share extension and Runner have separate sandboxes. Only completed,
 /// validated movies are published here. No URL or filename comes from a deep link.
 struct PracticeVideoInbox {
+    static let notificationID = "bantera.practice.video.ready"
     let directory: URL
 
     static func shared() throws -> Self {
@@ -15,11 +16,14 @@ struct PracticeVideoInbox {
     }
 
     func publish(_ file: URL, instagram: Bool) throws {
+        try Task.checkCancellation()
         let manager = FileManager.default
         let id = UUID().uuidString
         let staging = directory.appendingPathComponent(".\(id)")
         defer { try? manager.removeItem(at: staging) }
         try manager.moveItem(at: file, to: staging)
+        // A movie from Photos can be years older than a previous share.
+        try manager.setAttributes([.modificationDate: Date()], ofItemAtPath: staging.path)
         let prefix = instagram ? "Instagram" : "Video"
         let name = "\(prefix)-\(id.prefix(8)).\(file.pathExtension)"
         try Task.checkCancellation()
