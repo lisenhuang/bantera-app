@@ -1,0 +1,8 @@
+"share.choose" = "选择一个视频进行练习";
+"share.loading" = "正在加载视频…";
+"share.cancel" = "取消";
+"share.close" = "关闭";
+"share.noVideos" = "未找到视频。请分享其他包含视频的帖子或 Reels 短视频。";
+"share.saved" = "视频已保存。打开 Bantera 开始练习。";
+"share.tooLarge" = "视频超过 250 MB，请选择较小的视频。";
+"share.failed" = "无法加载此视频。请重试或分享公开帖子。";

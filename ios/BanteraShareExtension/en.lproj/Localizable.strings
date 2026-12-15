@@ -1,0 +1,8 @@
+"share.choose" = "Choose one video to practice";
+"share.loading" = "Loading video…";
+"share.cancel" = "Cancel";
+"share.close" = "Close";
+"share.noVideos" = "No videos found. Share another post or Reel with a video.";
+"share.saved" = "Video saved. Open Bantera to practice.";
+"share.tooLarge" = "Video exceeds the 250 MB limit. Choose a smaller video.";
+"share.failed" = "Couldn’t load this video. Try again or share a public post.";

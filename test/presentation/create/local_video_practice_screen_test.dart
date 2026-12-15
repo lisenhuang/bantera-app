@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:app/presentation/create/local_video_progress.dart';
 import 'package:app/domain/models/models.dart';
 import 'package:app/infrastructure/local_practice_repository.dart';
@@ -125,7 +127,7 @@ void main() {
   late _History repo;
   late _Routes routes;
 
-  Future<void> mount(WidgetTester tester) async {
+  Future<void> mount(WidgetTester tester, {String? sharedVideoPath}) async {
     repo = _History();
     routes = _Routes();
     await tester.pumpWidget(
@@ -133,13 +135,31 @@ void main() {
         navigatorObservers: [routes],
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: LocalVideoPracticeScreen(repository: repo),
+        home: LocalVideoPracticeScreen(
+          repository: repo,
+          sharedVideoPath: sharedVideoPath,
+        ),
       ),
     );
     await tester.pumpAndSettle();
     expect(repo.loads, 1);
     expect(find.text('Practice History'), findsOneWidget);
   }
+
+  testWidgets('a shared clip is preselected without opening Photos', (
+    tester,
+  ) async {
+    final folder = Directory.systemTemp.createTempSync('practice-share-');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final video = File('${folder.path}/Instagram-test.mp4')
+      ..writeAsBytesSync([1]);
+    await mount(tester, sharedVideoPath: video.path);
+    expect(find.text('Instagram-test.mp4'), findsOneWidget);
+    expect(find.text('Choose a Different Video'), findsOneWidget);
+    expect(find.text('Choose from Photos'), findsNothing);
+    expect(repo.opened, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets(
     'shows recent videos and expands to older videos. Only confirmed item is deleted',

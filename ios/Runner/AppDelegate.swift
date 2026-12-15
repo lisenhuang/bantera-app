@@ -116,6 +116,16 @@ import UserNotifications
       do { try self?.prepareMediaPlayback(); result(nil) }
       catch { result(FlutterError(code: "playback_route", message: "Could not start playback.", details: nil)) }
     }
+    FlutterMethodChannel(name: "bantera/practice_video_shares", binaryMessenger: callEngine.binaryMessenger)
+      .setMethodCallHandler { call, result in
+        guard call.method == "takePending" else { result(FlutterMethodNotImplemented); return }
+        guard BanteraIosVersionRouting.useSpeechTranscriberRoutingPath else { result(nil); return }
+        do {
+          result(try PracticeVideoInbox.shared().take()?.path)
+        } catch {
+          result(FlutterError(code: "share_unavailable", message: "Cannot open shared video", details: nil))
+        }
+      }
     BanteraLocalAudioStorage.register(callEngine.binaryMessenger)
     waveformBridge = BanteraWaveformBridge(messenger: callEngine.binaryMessenger)
     rolePlaySpeechBridge = BanteraRolePlaySpeechBridge(messenger: callEngine.binaryMessenger) { [weak self] in

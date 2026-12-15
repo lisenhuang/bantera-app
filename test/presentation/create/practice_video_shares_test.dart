@@ -1,0 +1,111 @@
+import 'dart:async';
+
+import 'package:app/presentation/create/practice_video_shares.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const channel = MethodChannel('bantera/practice_video_shares');
+
+  testWidgets('defers while busy and opens one practice screen at a time', (
+    tester,
+  ) async {
+    final available = ValueNotifier(false);
+    final pending = ['/tmp/one.mov', '/tmp/two.mp4'];
+    final opened = <String>[];
+    final first = Completer<void>();
+    var reads = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      expect(call.method, 'takePending');
+      reads++;
+      return pending.isEmpty ? null : pending.removeAt(0);
+    });
+    final shares = PracticeVideoShares(
+      interactions: available,
+      canPresent: () => available.value,
+      open: (path) async {
+        opened.add(path);
+        if (opened.length == 1) await first.future;
+      },
+      onError: () => fail('Unexpected import error'),
+    );
+    addTearDown(shares.dispose);
+
+    shares.check();
+    await tester.pump();
+    expect(reads, 0);
+    available.value = true;
+    shares.check();
+    await tester.pumpAndSettle();
+    expect(opened, ['/tmp/one.mov']);
+    shares.check();
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+    first.complete();
+    await tester.pumpAndSettle();
+    expect(opened, ['/tmp/one.mov', '/tmp/two.mp4']);
+    expect(reads, 3);
+  });
+
+  testWidgets(
+    'a call starting during handoff defers the claimed file without rereading it',
+    (tester) async {
+      final available = ValueNotifier(true);
+      final claim = Completer<String?>();
+      var reads = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        _,
+      ) async {
+        return ++reads == 1 ? claim.future : null;
+      });
+      final opened = <String>[];
+      final shares = PracticeVideoShares(
+        interactions: available,
+        canPresent: () => available.value,
+        open: (path) async => opened.add(path),
+        onError: () => fail('Unexpected import error'),
+      )..check();
+      await tester.pump();
+      available.value = false;
+      claim.complete('/tmp/video.mp4');
+      await tester.pump();
+      expect(opened, isEmpty);
+      available.value = true;
+      await tester.pumpAndSettle();
+      expect(opened, ['/tmp/video.mp4']);
+      expect(reads, 2);
+      shares.dispose();
+      shares.check();
+      await tester.pump();
+      expect(reads, 2);
+    },
+  );
+
+  testWidgets('failure to open a share is recoverable on resume', (
+    tester,
+  ) async {
+    var errors = 0;
+    var reads = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      _,
+    ) async {
+      if (++reads == 1) throw PlatformException(code: 'share_unavailable');
+      return null;
+    });
+    final shares = PracticeVideoShares(
+      interactions: ValueNotifier(true),
+      canPresent: () => true,
+      open: (_) async => fail('Empty inbox should not open practice'),
+      onError: () => errors++,
+    )..check();
+    addTearDown(shares.dispose);
+    await tester.pumpAndSettle();
+    shares.check();
+    await tester.pumpAndSettle();
+    expect(errors, 1);
+    expect(reads, 2);
+  });
+}

@@ -1,4 +1,5 @@
 import '../shared/language_code_label.dart';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -18,7 +19,14 @@ import '../shared/delete_practice_video_dialog.dart';
 import '../shared/locale_flag.dart';
 
 class LocalVideoPracticeScreen extends StatefulWidget {
-  const LocalVideoPracticeScreen({super.key, this.repository});
+  const LocalVideoPracticeScreen({
+    super.key,
+    this.repository,
+    this.sharedVideoPath,
+  });
+
+  /// A temporary movie claimed from the iOS share inbox. Never a Photos asset.
+  final String? sharedVideoPath;
 
   final LocalPracticeRepository? repository;
 
@@ -57,10 +65,13 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
     super.initState();
     _repository.refreshForCurrentUser();
     _loadSupportedLocales();
+    final path = widget.sharedVideoPath;
+    if (path != null) unawaited(_selectVideo(XFile(path)));
   }
 
   @override
   void dispose() {
+    if (!_isPreparing) unawaited(_discardSharedVideo());
     _scroll.dispose();
     super.dispose();
   }
@@ -79,11 +90,13 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
         controller: _scroll,
         padding: const EdgeInsets.all(20),
         children: [
-          Text(
-            l10n.localVideoDescription,
-            style: theme.textTheme.bodyLarge,
-          ),
-          const SizedBox(height: 16),
+          if (widget.sharedVideoPath == null || _selectedVideo == null) ...[
+            Text(
+              l10n.localVideoDescription,
+              style: theme.textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 16),
+          ],
           ListenableBuilder(
             listenable: _repository,
             builder: (context, _) => _buildHistory(context, l10n),
@@ -356,6 +369,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
       !_busy &&
       !_isLoadingLocales &&
       _selectedVideo != null &&
+      _selectedVideoBytes != null &&
       _selectedLocale != null;
   bool get _isLongVideo => (_selectedVideoDurationMs ?? 0) > 180000;
 
@@ -409,13 +423,43 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
       return;
     }
 
-    final bytes = await File(picked.path).length();
-    final durationMs = await _loadVideoDurationMs(picked.path);
+    if (_selectedVideo?.path == widget.sharedVideoPath) {
+      unawaited(_discardSharedVideo());
+    }
+    await _selectVideo(picked);
+  }
+
+  Future<void> _selectVideo(XFile picked) async {
     setState(() {
       _selectedVideo = picked;
-      _selectedVideoBytes = bytes;
-      _selectedVideoDurationMs = durationMs;
+      _selectedVideoBytes = null;
+      _selectedVideoDurationMs = null;
     });
+    try {
+      final bytes = await picked.length();
+      final durationMs = await _loadVideoDurationMs(picked.path);
+      if (!mounted || _selectedVideo != picked) return;
+      setState(() {
+        _selectedVideoBytes = bytes;
+        _selectedVideoDurationMs = durationMs;
+      });
+    } on FileSystemException {
+      if (!mounted || _selectedVideo != picked) return;
+      setState(() {
+        _selectedVideo = null;
+        _errorMessage = AppLocalizations.of(context)!.practiceVideoOpenError;
+      });
+    }
+  }
+
+  Future<void> _discardSharedVideo() async {
+    final path = widget.sharedVideoPath;
+    if (path == null) return;
+    try {
+      await File(path).delete();
+    } on FileSystemException {
+      // The temporary file may already have been removed during preparation.
+    }
   }
 
   Future<void> _startPractice() async {
@@ -464,7 +508,8 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
         _selectedVideoBytes = null;
         _selectedVideoDurationMs = null;
       });
-      await _playVideo(savedVideo);
+      await _discardSharedVideo();
+      if (mounted) await _playVideo(savedVideo);
     } on VideoProcessingException catch (error) {
       if (!mounted) {
         return;
@@ -484,6 +529,8 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
         setState(() {
           _isPreparing = false;
         });
+      } else {
+        await _discardSharedVideo();
       }
     }
   }

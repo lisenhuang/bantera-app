@@ -1,0 +1,8 @@
+"share.choose" = "Ein Video zum Üben auswählen";
+"share.loading" = "Video wird geladen…";
+"share.cancel" = "Abbrechen";
+"share.close" = "Schließen";
+"share.noVideos" = "Keine Videos gefunden. Teile einen anderen Beitrag mit Video oder ein Reel.";
+"share.saved" = "Video gespeichert. Öffne Bantera zum Üben.";
+"share.tooLarge" = "Das Video ist größer als 250 MB. Wähle ein kleineres Video.";
+"share.failed" = "Das Video konnte nicht geladen werden. Versuche es erneut oder teile einen öffentlichen Beitrag.";

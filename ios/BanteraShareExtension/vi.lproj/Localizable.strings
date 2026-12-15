@@ -1,0 +1,8 @@
+"share.choose" = "Chọn một video để luyện tập";
+"share.loading" = "Đang tải video…";
+"share.cancel" = "Hủy";
+"share.close" = "Đóng";
+"share.noVideos" = "Không tìm thấy video. Hãy chia sẻ bài viết khác có video hoặc một thước phim Reels.";
+"share.saved" = "Đã lưu video. Mở Bantera để luyện tập.";
+"share.tooLarge" = "Video vượt quá giới hạn 250 MB. Hãy chọn video nhỏ hơn.";
+"share.failed" = "Không thể tải video này. Hãy thử lại hoặc chia sẻ một bài viết công khai.";

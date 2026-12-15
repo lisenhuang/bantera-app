@@ -1,0 +1,8 @@
+"share.choose" = "Wybierz jeden film do ćwiczeń";
+"share.loading" = "Wczytywanie filmu…";
+"share.cancel" = "Anuluj";
+"share.close" = "Zamknij";
+"share.noVideos" = "Nie znaleziono filmów. Udostępnij inny post z filmem lub rolkę.";
+"share.saved" = "Film zapisany. Otwórz Bantera, aby ćwiczyć.";
+"share.tooLarge" = "Film przekracza limit 250 MB. Wybierz mniejszy film.";
+"share.failed" = "Nie udało się wczytać filmu. Spróbuj ponownie lub udostępnij publiczny post.";

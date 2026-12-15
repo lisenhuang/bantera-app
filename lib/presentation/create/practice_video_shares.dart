@@ -1,0 +1,83 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+/// One reader for cold launches and foreground returns. Leave the inbox alone
+/// during calls, recording, onboarding or background-only engine starts.
+class PracticeVideoShares {
+  PracticeVideoShares({
+    required this.interactions,
+    required this.canPresent,
+    required this.open,
+    required this.onError,
+  });
+
+  static const _channel = MethodChannel('bantera/practice_video_shares');
+  final Listenable interactions;
+  final bool Function() canPresent;
+  final Future<void> Function(String) open;
+  final VoidCallback onError;
+
+  bool _disposed = false;
+  bool _checking = false;
+  bool _scheduled = false;
+  bool _waiting = false;
+  String? _pendingPath;
+
+  void check() {
+    if (_disposed || _scheduled) return;
+    _scheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      unawaited(_drain());
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _defer() {
+    if (_waiting) return;
+    _waiting = true;
+    interactions.addListener(check);
+  }
+
+  void _stopWaiting() {
+    if (!_waiting) return;
+    _waiting = false;
+    interactions.removeListener(check);
+  }
+
+  Future<void> _drain() async {
+    if (_disposed || _checking) return;
+    if (!canPresent()) {
+      _defer();
+      return;
+    }
+    _stopWaiting();
+    _checking = true;
+    try {
+      _pendingPath ??= await _channel.invokeMethod<String>('takePending');
+      final path = _pendingPath;
+      if (_disposed || path == null) return;
+      if (!canPresent()) {
+        _defer();
+        return;
+      }
+      _pendingPath = null;
+      await open(path);
+      // Another share can arrive while the first practice session is open.
+      check();
+    } on PlatformException {
+      if (!_disposed) onError();
+    } on MissingPluginException {
+      // An older host has no share extension.
+    } finally {
+      _checking = false;
+    }
+  }
+
+  void dispose() {
+    _disposed = true;
+    _stopWaiting();
+  }
+}
