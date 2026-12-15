@@ -1,11 +1,13 @@
 import 'chats/chat_pane_navigation.dart';
 import 'shared/adaptive_navigation.dart';
 import 'dart:async';
+import 'dart:io';
 
 import 'shared/animated_tab_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/apple_system_version.dart';
 import '../core/app_resume_notifier.dart';
 import '../core/ai_callback_notifier.dart';
 import '../core/daily_goal_celebration.dart';
@@ -23,6 +25,8 @@ import '../infrastructure/local_chat_repository.dart';
 import '../infrastructure/region_service.dart';
 import '../l10n/app_localizations.dart';
 import 'chats/adaptive_chats_screen.dart';
+import 'create/local_video_practice_screen.dart';
+import 'create/practice_video_shares.dart';
 import 'profile/profile_screen.dart';
 import 'profile/daily_word_goal_section.dart';
 import 'quick_practice/quick_practice_screen.dart';
@@ -36,6 +40,7 @@ class MainScaffold extends StatefulWidget {
 }
 
 class _MainScaffoldState extends State<MainScaffold> with RouteAware {
+  PracticeVideoShares? _videoShares;
   final _goalTabAnchor = GlobalKey();
   ModalRoute<dynamic>? _reviewRoute;
   Timer? _reviewTimer;
@@ -74,6 +79,28 @@ class _MainScaffoldState extends State<MainScaffold> with RouteAware {
       _scheduleWidgetChat,
     );
     _scheduleWidgetChat();
+    if (Platform.isIOS && supportsOnDevicePracticeVideo) {
+      _videoShares = PracticeVideoShares(
+        interactions: Listenable.merge([
+          DmCallNotifier.instance,
+          AiCallbackNotifier.instance,
+          practiceInteractionBusy,
+          rolePlayInteractions,
+        ]),
+        canPresent: () => _canPresent && supportsOnDevicePracticeVideo,
+        open: (path) => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/practice/video'),
+            builder: (_) => LocalVideoPracticeScreen(sharedVideoPath: path),
+          ),
+        ),
+        onError: () => ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.practiceVideoOpenError),
+          ),
+        ),
+      )..check();
+    }
     _groupsSub = LocalChatRepository.instance.watchGroups().listen((groups) {
       _groups = groups;
       _updateUnread();
@@ -170,10 +197,11 @@ class _MainScaffoldState extends State<MainScaffold> with RouteAware {
   @override
   void didPopNext() {
     setState(() => _covered = false);
+    _videoShares?.check();
     _schedulePracticeReview();
   }
 
-  bool get _canRequestReview =>
+  bool get _canPresent =>
       mounted &&
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
       !DmCallNotifier.instance.isActive &&
@@ -206,7 +234,7 @@ class _MainScaffoldState extends State<MainScaffold> with RouteAware {
     final goal = activity.dailyGoal;
     final today = activity.summaryFor(language).today;
     final complete = DailyGoalCelebration.reached(goal, today);
-    if (complete && !_canRequestReview && !rolePlayInteractions.active) {
+    if (complete && !_canPresent && !rolePlayInteractions.active) {
       _reviewTimer = Timer(const Duration(seconds: 2), _celebrateGoal);
     }
     bool current() =>
@@ -220,7 +248,7 @@ class _MainScaffoldState extends State<MainScaffold> with RouteAware {
               activity.summaryFor(language).today,
             ) ==
             complete;
-    bool safe() => _canRequestReview && current();
+    bool safe() => _canPresent && current();
     await DailyGoalCelebration.instance.presentIfEligible(
       owner: owner,
       goal: goal,
@@ -237,6 +265,7 @@ class _MainScaffoldState extends State<MainScaffold> with RouteAware {
 
   @override
   void dispose() {
+    _videoShares?.dispose();
     activateChatPane = null;
     RegionService.instance.removeListener(_updateUnread);
     _reviewTimer?.cancel();
@@ -258,6 +287,7 @@ class _MainScaffoldState extends State<MainScaffold> with RouteAware {
   }
 
   void _onResume() {
+    _videoShares?.check();
     _schedulePracticeReview();
     _scheduleWidgetChat();
     _checkForUpdate();

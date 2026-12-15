@@ -54,6 +54,11 @@ import UserNotifications
     didReceive response: UNNotificationResponse,
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
+    if response.notification.request.identifier == PracticeVideoInbox.notificationID {
+      // Startup and resume drain the inbox. Keep this tap out of chat routing.
+      completionHandler()
+      return
+    }
     if response.notification.request.content.userInfo["payload"] as? String == "daily-goal" {
       super.userNotificationCenter(center, didReceive: response, withCompletionHandler: completionHandler)
       return
@@ -116,6 +121,22 @@ import UserNotifications
       do { try self?.prepareMediaPlayback(); result(nil) }
       catch { result(FlutterError(code: "playback_route", message: "Could not start playback.", details: nil)) }
     }
+    FlutterMethodChannel(name: "bantera/practice_video_shares", binaryMessenger: callEngine.binaryMessenger)
+      .setMethodCallHandler { call, result in
+        guard call.method == "takePending" else { result(FlutterMethodNotImplemented); return }
+        guard BanteraIosVersionRouting.useSpeechTranscriberRoutingPath else { result(nil); return }
+        do {
+          let file = try PracticeVideoInbox.shared().take()
+          if file != nil {
+            UNUserNotificationCenter.current().removeDeliveredNotifications(
+              withIdentifiers: [PracticeVideoInbox.notificationID]
+            )
+          }
+          result(file?.path)
+        } catch {
+          result(FlutterError(code: "share_unavailable", message: "Cannot open shared video", details: nil))
+        }
+      }
     BanteraLocalAudioStorage.register(callEngine.binaryMessenger)
     waveformBridge = BanteraWaveformBridge(messenger: callEngine.binaryMessenger)
     rolePlaySpeechBridge = BanteraRolePlaySpeechBridge(messenger: callEngine.binaryMessenger) { [weak self] in
@@ -834,6 +855,30 @@ private final class BanteraNetworkReachabilityBridge {
   }
 }
 
+@available(iOS 16.0, *)
+enum PracticeVideoCover {
+  static func jpeg(for url: URL) async throws -> Data? {
+    let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+    guard let track = try await asset.loadTracks(withMediaType: .video).first else { return nil }
+    let start = try await track.load(.timeRange).start
+    let generator = AVAssetImageGenerator(asset: asset)
+    generator.appliesPreferredTrackTransform = true
+    generator.maximumSize = CGSize(width: 224, height: 224)
+    generator.requestedTimeToleranceBefore = .zero
+    generator.requestedTimeToleranceAfter = .zero
+    // Advance in display order, including clips with variable frame rates.
+    if let cursor = track.makeSampleCursor(presentationTimeStamp: start),
+       cursor.stepInPresentationOrder(byCount: 1) == 1,
+       let second = try? await generator.image(at: cursor.presentationTimeStamp) {
+      return UIImage(cgImage: second.image).jpegData(compressionQuality: 0.8)
+    }
+    // Single-frame videos and containers without sample cursors.
+    generator.requestedTimeToleranceAfter = .positiveInfinity
+    let first = try await generator.image(at: start)
+    return UIImage(cgImage: first.image).jpegData(compressionQuality: 0.8)
+  }
+}
+
 private final class BanteraVideoProcessingBridge {
   private let channel: FlutterMethodChannel
 
@@ -848,6 +893,15 @@ private final class BanteraVideoProcessingBridge {
 
   private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
+    case "practiceVideoCover":
+      guard #available(iOS 16.0, *), let path = call.arguments as? String, !path.isEmpty else {
+        result(nil)
+        return
+      }
+      Task { @MainActor in
+        let bytes = try? await PracticeVideoCover.jpeg(for: URL(fileURLWithPath: path))
+        result(bytes.map { FlutterStandardTypedData(bytes: $0) })
+      }
     case "supportsPracticeTranscription":
       let arguments = call.arguments as? [String: Any]
       let identifier = arguments?["localeIdentifier"] as? String ?? ""

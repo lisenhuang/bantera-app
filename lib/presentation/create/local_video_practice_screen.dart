@@ -1,4 +1,5 @@
 import '../shared/language_code_label.dart';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,9 +17,18 @@ import '../../infrastructure/video_processing_service.dart';
 import '../practice/practice_player_screen.dart';
 import '../shared/delete_practice_video_dialog.dart';
 import '../shared/locale_flag.dart';
+import '../shared/swipe_action_reveal.dart';
+import 'practice_video_cover.dart';
 
 class LocalVideoPracticeScreen extends StatefulWidget {
-  const LocalVideoPracticeScreen({super.key, this.repository});
+  const LocalVideoPracticeScreen({
+    super.key,
+    this.repository,
+    this.sharedVideoPath,
+  });
+
+  /// A temporary movie claimed from the iOS share inbox. Never a Photos asset.
+  final String? sharedVideoPath;
 
   final LocalPracticeRepository? repository;
 
@@ -34,6 +44,7 @@ class LocalVideoPracticeScreen extends StatefulWidget {
 class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
   final ImagePicker _imagePicker = ImagePicker();
   final _scroll = ScrollController();
+  final _covers = PracticeVideoCoverQueue();
 
   LocalPracticeRepository get _repository =>
       widget.repository ?? LocalPracticeRepository.instance;
@@ -57,10 +68,13 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
     super.initState();
     _repository.refreshForCurrentUser();
     _loadSupportedLocales();
+    final path = widget.sharedVideoPath;
+    if (path != null) unawaited(_selectVideo(XFile(path)));
   }
 
   @override
   void dispose() {
+    if (!_isPreparing) unawaited(_discardSharedVideo());
     _scroll.dispose();
     super.dispose();
   }
@@ -79,11 +93,13 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
         controller: _scroll,
         padding: const EdgeInsets.all(20),
         children: [
-          Text(
-            l10n.localVideoDescription,
-            style: theme.textTheme.bodyLarge,
-          ),
-          const SizedBox(height: 16),
+          if (widget.sharedVideoPath == null || _selectedVideo == null) ...[
+            Text(
+              l10n.localVideoDescription,
+              style: theme.textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 16),
+          ],
           ListenableBuilder(
             listenable: _repository,
             builder: (context, _) => _buildHistory(context, l10n),
@@ -279,26 +295,40 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
             Text(l10n.createLocalVideosEmptyHint, style: theme.textTheme.bodyMedium)
           else ...[
             for (final video in videos.take(_expanded ? videos.length : previewCount))
-              ListTile(
+              SwipeActionReveal(
                 key: ValueKey(video.id),
-                contentPadding: EdgeInsets.zero,
-                leading: _busyVideo == video.id
-                    ? const SizedBox.square(
-                        dimension: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(Icons.play_circle_outline, color: theme.colorScheme.primary),
-                title: Text(video.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text([
-                  dates.formatCompactDate((video.lastOpenedAt ?? video.createdAt).toLocal()),
-                  _formatDuration(video.durationMs),
-                  video.spokenLanguage,
-                ].join(' · ')),
-                onTap: _busy ? null : () => _historyAction(video, delete: false),
-                trailing: IconButton(
-                  tooltip: l10n.deleteLabel,
-                  onPressed: _busy ? null : () => _historyAction(video, delete: true),
-                  icon: const Icon(Icons.delete_outline_rounded),
+                surfaceColor: theme.colorScheme.surface,
+                actions: [
+                  if (!_busy)
+                    SwipeRevealAction(
+                      label: l10n.deleteLabel,
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      onPressed: () => _historyAction(video, delete: true),
+                      backgroundColor: theme.colorScheme.errorContainer,
+                      foregroundColor: theme.colorScheme.onErrorContainer,
+                    ),
+                ],
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  horizontalTitleGap: 12,
+                  leading: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      PracticeVideoCover(path: video.localVideoPath, queue: _covers),
+                      if (_busyVideo == video.id)
+                        const SizedBox.square(
+                          dimension: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                    ],
+                  ),
+                  title: Text(video.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text([
+                    dates.formatCompactDate((video.lastOpenedAt ?? video.createdAt).toLocal()),
+                    _formatDuration(video.durationMs),
+                    video.spokenLanguage,
+                  ].join(' · ')),
+                  onTap: _busy ? null : () => _historyAction(video, delete: false),
                 ),
               ),
             if (videos.length > previewCount)
@@ -356,6 +386,7 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
       !_busy &&
       !_isLoadingLocales &&
       _selectedVideo != null &&
+      _selectedVideoBytes != null &&
       _selectedLocale != null;
   bool get _isLongVideo => (_selectedVideoDurationMs ?? 0) > 180000;
 
@@ -409,13 +440,43 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
       return;
     }
 
-    final bytes = await File(picked.path).length();
-    final durationMs = await _loadVideoDurationMs(picked.path);
+    if (_selectedVideo?.path == widget.sharedVideoPath) {
+      unawaited(_discardSharedVideo());
+    }
+    await _selectVideo(picked);
+  }
+
+  Future<void> _selectVideo(XFile picked) async {
     setState(() {
       _selectedVideo = picked;
-      _selectedVideoBytes = bytes;
-      _selectedVideoDurationMs = durationMs;
+      _selectedVideoBytes = null;
+      _selectedVideoDurationMs = null;
     });
+    try {
+      final bytes = await picked.length();
+      final durationMs = await _loadVideoDurationMs(picked.path);
+      if (!mounted || _selectedVideo != picked) return;
+      setState(() {
+        _selectedVideoBytes = bytes;
+        _selectedVideoDurationMs = durationMs;
+      });
+    } on FileSystemException {
+      if (!mounted || _selectedVideo != picked) return;
+      setState(() {
+        _selectedVideo = null;
+        _errorMessage = AppLocalizations.of(context)!.practiceVideoOpenError;
+      });
+    }
+  }
+
+  Future<void> _discardSharedVideo() async {
+    final path = widget.sharedVideoPath;
+    if (path == null) return;
+    try {
+      await File(path).delete();
+    } on FileSystemException {
+      // The temporary file may already have been removed during preparation.
+    }
   }
 
   Future<void> _startPractice() async {
@@ -464,7 +525,8 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
         _selectedVideoBytes = null;
         _selectedVideoDurationMs = null;
       });
-      await _playVideo(savedVideo);
+      await _discardSharedVideo();
+      if (mounted) await _playVideo(savedVideo);
     } on VideoProcessingException catch (error) {
       if (!mounted) {
         return;
@@ -484,6 +546,8 @@ class _LocalVideoPracticeScreenState extends State<LocalVideoPracticeScreen> {
         setState(() {
           _isPreparing = false;
         });
+      } else {
+        await _discardSharedVideo();
       }
     }
   }

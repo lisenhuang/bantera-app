@@ -41,6 +41,17 @@
 		DDAB10D21716EB9B6149D967 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 308AEC4CDA649D7753A613E0 /* Localizable.strings */; };
 		E2DDC2BB96F09BE7243FFF96 /* BanteraNotificationService.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = D0FCAF5AD3D30F411479E23A /* BanteraNotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EFEAF42865C25DDC1D2F9721 /* BanteraAiCallWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BFDB2C6FAADDBE3C8209B72 /* BanteraAiCallWidget.swift */; };
+		9656D49F9D7925E0229F13C4 /* BanteraShareExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 4FBF45F9BB77F80D3032CADB /* BanteraShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AF36CE1ED459C7E7FA16C5D6 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33AE9AE1EAA2A90D3571CE34 /* ShareViewController.swift */; };
+		B99A2D14E0E8B8C39C244DD2 /* InstagramPost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC27FFB6034F3557B5355346 /* InstagramPost.swift */; };
+		9D819AEBE8986CE6D5BBAA35 /* InstagramShareInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A269586CEE91584672C44FB /* InstagramShareInput.swift */; };
+		29A26626B5184572CAE45BBE /* InstagramShareInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A269586CEE91584672C44FB /* InstagramShareInput.swift */; };
+		C5D0D7A166899950D8DD4072 /* InstagramVideoImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68479FEA7B0DABAEEC8846F4 /* InstagramVideoImporter.swift */; };
+		16A2ED11F8EAEF9FE856401A /* PracticeVideoInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63E7CE3CF12BE7270698D2F0 /* PracticeVideoInbox.swift */; };
+		94CD5C863EA88ED1504FC4B6 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = BA9DE1939677D6177310FDCE /* Localizable.strings */; };
+		A587FA90980ED358D5048AC6 /* PracticeVideoInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63E7CE3CF12BE7270698D2F0 /* PracticeVideoInbox.swift */; };
+		46FFB278B821F5304BA6C811 /* InstagramVideoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1224986062833149E98F58AE /* InstagramVideoTests.swift */; };
+		16019D1AEAA184038D1E7FAA /* InstagramPost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC27FFB6034F3557B5355346 /* InstagramPost.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -57,6 +68,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 1A33581BBBC92173206CCC25;
 			remoteInfo = BanteraNotificationService;
+		};
+		5F3E42A6A6BA2D08CFA7CEF7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 29FD675AFA2750648958F879;
+			remoteInfo = BanteraShareExtension;
 		};
 		BBF3002862CA4B9798C9F41C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -86,6 +104,7 @@
 			files = (
 				346FF1D8710995D6C967159C /* BanteraAiCallWidget.appex in Embed App Extensions */,
 				E2DDC2BB96F09BE7243FFF96 /* BanteraNotificationService.appex in Embed App Extensions */,
+				9656D49F9D7925E0229F13C4 /* BanteraShareExtension.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -155,6 +174,32 @@
 		FC6BD1A4FC6E10EF7E9098FB /* BanteraNotificationService.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = BanteraNotificationService.entitlements; sourceTree = "<group>"; };
 		FCE4241034A33BB9FFF65D02 /* th */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = th; path = th.lproj/Localizable.strings; sourceTree = "<group>"; };
 		FEDE63018793B2C5ACABD9DC /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
+		4FBF45F9BB77F80D3032CADB /* BanteraShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BanteraShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		33AE9AE1EAA2A90D3571CE34 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		CC27FFB6034F3557B5355346 /* InstagramPost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramPost.swift; sourceTree = "<group>"; };
+		8A269586CEE91584672C44FB /* InstagramShareInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramShareInput.swift; sourceTree = "<group>"; };
+		68479FEA7B0DABAEEC8846F4 /* InstagramVideoImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramVideoImporter.swift; sourceTree = "<group>"; };
+		778622E75EAE97F80379F9B9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		19752AC8B7400B6454F54C65 /* BanteraShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BanteraShareExtension.entitlements; sourceTree = "<group>"; };
+		F7C78F10E973B792A63ABE16 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		573BFAC53389F4E496EDC787 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "de"; path = "de.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		67EBAC847EDEA1760B6C9A5E /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "es.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		B0CCCC34BA1A734B8F7B7CC9 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "fr"; path = "fr.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		66A75240B50110E1DFC40865 /* id */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "id"; path = "id.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		E038C6CD521F04A8055FE022 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "it"; path = "it.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		94817EE603184BE185918BA7 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ja"; path = "ja.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		4F5841E972FF78E62F88FECA /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ko"; path = "ko.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		48A5F073BA7DA6ADC79EB6B8 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pl"; path = "pl.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		F4781BC45C5AB635604ED2C8 /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt"; path = "pt.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		D0C4CFEA549FE3C4442BB141 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ru"; path = "ru.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		C1123B323486F9EC3D40C689 /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "th"; path = "th.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		D92E3FF33DE0093A20BB7E7A /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "tr"; path = "tr.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		7098D1434D1EE3749DE44843 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "uk"; path = "uk.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		5BC682C718BDB1019652BC6E /* vi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "vi"; path = "vi.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		FF9B3BE3043FC683B415C821 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		68ECF4FF2E5B0911F17CCFF2 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		63E7CE3CF12BE7270698D2F0 /* PracticeVideoInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeVideoInbox.swift; sourceTree = "<group>"; };
+		1224986062833149E98F58AE /* InstagramVideoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramVideoTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -190,6 +235,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D2542E90BB0628FD0DFCE6EF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -198,6 +250,7 @@
 			children = (
 				A7EA6A4DBA4C91A61AA5CBFD /* BanteraAiCallActivity.swift */,
 				1DFCA74AC8BD31AE72AAD1DC /* BanteraPracticeSnapshot.swift */,
+				63E7CE3CF12BE7270698D2F0 /* PracticeVideoInbox.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -206,6 +259,7 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				1224986062833149E98F58AE /* InstagramVideoTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -267,6 +321,7 @@
 				21AD7D22EED33104AE97E309 /* Shared */,
 				BC2714BF1F6B5F276B4D4914 /* BanteraAiCallWidget */,
 				4B91D46100F2683AB9961CF3 /* BanteraNotificationService */,
+				C3F493C5C2C5E8F4EFE8BA46 /* BanteraShareExtension */,
 			);
 			sourceTree = "<group>";
 		};
@@ -277,6 +332,7 @@
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				4772AD23AB6283274937E134 /* BanteraAiCallWidget.appex */,
 				D0FCAF5AD3D30F411479E23A /* BanteraNotificationService.appex */,
+				4FBF45F9BB77F80D3032CADB /* BanteraShareExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -326,6 +382,20 @@
 			name = iOS;
 			sourceTree = "<group>";
 		};
+		C3F493C5C2C5E8F4EFE8BA46 /* BanteraShareExtension */ = {
+			isa = PBXGroup;
+			children = (
+				33AE9AE1EAA2A90D3571CE34 /* ShareViewController.swift */,
+				CC27FFB6034F3557B5355346 /* InstagramPost.swift */,
+				8A269586CEE91584672C44FB /* InstagramShareInput.swift */,
+				68479FEA7B0DABAEEC8846F4 /* InstagramVideoImporter.swift */,
+				778622E75EAE97F80379F9B9 /* Info.plist */,
+				19752AC8B7400B6454F54C65 /* BanteraShareExtension.entitlements */,
+				BA9DE1939677D6177310FDCE /* Localizable.strings */,
+			);
+			path = BanteraShareExtension;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -344,6 +414,23 @@
 			name = BanteraNotificationService;
 			productName = BanteraNotificationService;
 			productReference = D0FCAF5AD3D30F411479E23A /* BanteraNotificationService.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		29FD675AFA2750648958F879 /* BanteraShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9ED93758BA146D70AD25436D /* Build configuration list for PBXNativeTarget "BanteraShareExtension" */;
+			buildPhases = (
+				1C9030FED0C8D0CAB0EF205E /* Sources */,
+				D2542E90BB0628FD0DFCE6EF /* Frameworks */,
+				6CA6575F5E9DC31CFB81AC5B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BanteraShareExtension;
+			productName = BanteraShareExtension;
+			productReference = 4FBF45F9BB77F80D3032CADB /* BanteraShareExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 		331C8080294A63A400263BE5 /* RunnerTests */ = {
@@ -403,6 +490,7 @@
 			dependencies = (
 				AE7C5C9D9DE454EAE653823F /* PBXTargetDependency */,
 				75A960E19A73BB9A324F159F /* PBXTargetDependency */,
+				9249A34BCBAA39EDDF33F4EA /* PBXTargetDependency */,
 			);
 			name = Runner;
 			productName = Runner;
@@ -462,6 +550,7 @@
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				7BC361A836D694214C25FF7E /* BanteraAiCallWidget */,
 				1A33581BBBC92173206CCC25 /* BanteraNotificationService */,
+				29FD675AFA2750648958F879 /* BanteraShareExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -498,6 +587,14 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6CA6575F5E9DC31CFB81AC5B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				94CD5C863EA88ED1504FC4B6 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -651,6 +748,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				46FFB278B821F5304BA6C811 /* InstagramVideoTests.swift in Sources */,
+				16019D1AEAA184038D1E7FAA /* InstagramPost.swift in Sources */,
+				29A26626B5184572CAE45BBE /* InstagramShareInput.swift in Sources */,
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
 				7172B18174E135DE8F8AD504 /* BanteraPracticeSnapshot.swift in Sources */,
 				B816E9111B610BE01D18E373 /* BanteraPracticeWidget.swift in Sources */,
@@ -661,6 +761,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A587FA90980ED358D5048AC6 /* PracticeVideoInbox.swift in Sources */,
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				BACEAACC0000000000000001 /* BanteraLocalAudioStorage.swift in Sources */,
 				C011CA110000000000000001 /* BanteraCallKitBridge.swift in Sources */,
@@ -686,6 +787,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1C9030FED0C8D0CAB0EF205E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AF36CE1ED459C7E7FA16C5D6 /* ShareViewController.swift in Sources */,
+				B99A2D14E0E8B8C39C244DD2 /* InstagramPost.swift in Sources */,
+				9D819AEBE8986CE6D5BBAA35 /* InstagramShareInput.swift in Sources */,
+				C5D0D7A166899950D8DD4072 /* InstagramVideoImporter.swift in Sources */,
+				16A2ED11F8EAEF9FE856401A /* PracticeVideoInbox.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -699,6 +812,12 @@
 			name = BanteraNotificationService;
 			target = 1A33581BBBC92173206CCC25 /* BanteraNotificationService */;
 			targetProxy = 5C37E5939549639EEC4D6621 /* PBXContainerItemProxy */;
+		};
+		9249A34BCBAA39EDDF33F4EA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = BanteraShareExtension;
+			target = 29FD675AFA2750648958F879 /* BanteraShareExtension */;
+			targetProxy = 5F3E42A6A6BA2D08CFA7CEF7 /* PBXContainerItemProxy */;
 		};
 		AE7C5C9D9DE454EAE653823F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -749,6 +868,30 @@
 			name = LaunchScreen.storyboard;
 			sourceTree = "<group>";
 		};
+		BA9DE1939677D6177310FDCE /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F7C78F10E973B792A63ABE16 /* en */,
+				573BFAC53389F4E496EDC787 /* de */,
+				67EBAC847EDEA1760B6C9A5E /* es */,
+				B0CCCC34BA1A734B8F7B7CC9 /* fr */,
+				66A75240B50110E1DFC40865 /* id */,
+				E038C6CD521F04A8055FE022 /* it */,
+				94817EE603184BE185918BA7 /* ja */,
+				4F5841E972FF78E62F88FECA /* ko */,
+				48A5F073BA7DA6ADC79EB6B8 /* pl */,
+				F4781BC45C5AB635604ED2C8 /* pt */,
+				D0C4CFEA549FE3C4442BB141 /* ru */,
+				C1123B323486F9EC3D40C689 /* th */,
+				D92E3FF33DE0093A20BB7E7A /* tr */,
+				7098D1434D1EE3749DE44843 /* uk */,
+				5BC682C718BDB1019652BC6E /* vi */,
+				FF9B3BE3043FC683B415C821 /* zh-Hans */,
+				68ECF4FF2E5B0911F17CCFF2 /* zh-Hant */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
@@ -766,6 +909,28 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = bantera.lisenhuang.com.NotificationService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AB8072D748E04B8956CB1F82 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = BanteraShareExtension/BanteraShareExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = HPL74FCW8E;
+				INFOPLIST_FILE = BanteraShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = bantera.lisenhuang.com.ShareExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -952,6 +1117,29 @@
 			};
 			name = Profile;
 		};
+		7125F4F6568522BCE22C3FF1 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = BanteraShareExtension/BanteraShareExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = HPL74FCW8E;
+				INFOPLIST_FILE = BanteraShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = bantera.lisenhuang.com.ShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Profile;
+		};
 		5EE52EAEB02A74303C88C4E3 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
@@ -995,6 +1183,29 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = bantera.lisenhuang.com.NotificationService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7127FAFEBA37D814F76482B7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = BanteraShareExtension/BanteraShareExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = HPL74FCW8E;
+				INFOPLIST_FILE = BanteraShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = bantera.lisenhuang.com.ShareExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1222,6 +1433,16 @@
 				853560ADFB9523D00709B92B /* Release */,
 				163AC398226FAE0367E04B85 /* Debug */,
 				3C860B437DCB3646EA71F15B /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9ED93758BA146D70AD25436D /* Build configuration list for PBXNativeTarget "BanteraShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7127FAFEBA37D814F76482B7 /* Release */,
+				AB8072D748E04B8956CB1F82 /* Debug */,
+				7125F4F6568522BCE22C3FF1 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

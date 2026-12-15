@@ -1,0 +1,11 @@
+"share.choose" = "Pratik yapmak için bir video seçin";
+"share.loading" = "Video yükleniyor…";
+"share.cancel" = "İptal";
+"share.close" = "Kapat";
+"share.noVideos" = "Video bulunamadı. Video içeren başka bir gönderi veya Reels videosu paylaşın.";
+"share.saved" = "Video kaydedildi. Pratik yapmak için Bantera’yı açın.";
+"share.tooLarge" = "Video 250 MB sınırını aşıyor. Daha küçük bir video seçin.";
+"share.failed" = "Video yüklenemedi. Tekrar deneyin veya herkese açık bir gönderi paylaşın.";
+"share.open" = "Bantera’yı aç";
+"share.openManually" = "Bantera açılmadıysa Ana Ekran’da Bantera’ya dokunun. Videonuz pratik yapmak için hazır olacak.";
+"share.done" = "Bitti";

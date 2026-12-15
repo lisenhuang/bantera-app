@@ -8,6 +8,8 @@ import 'package:app/domain/models/models.dart';
 import 'package:app/infrastructure/local_practice_database.dart';
 import 'package:app/infrastructure/local_practice_repository.dart';
 import 'package:app/infrastructure/video_processing_service.dart';
+import 'package:characters/characters.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider/path_provider.dart';
@@ -90,7 +92,9 @@ void main() {
         translatedLanguage: null,
       );
       await repo.refreshForCurrentUser();
+      expect(repo.videos.single.title, 'Hello');
       final ready = await repo.openVideo(repo.videos.single.id);
+      expect(ready.title, 'Hello');
       expect(ready.cues.every((cue) => cue.translatedText.isEmpty), isTrue);
       translationCapabilityForTesting = true;
       const bridge = MethodChannel('bantera/translation');
@@ -147,6 +151,27 @@ void main() {
       expect(
         await db.select(db.localPracticeTranslationEntries).get(),
         hasLength(4),
+      );
+      // History recomputes old entries from saved cues, not the stored filename.
+      Future<void> editFirstCue(String text) async {
+        await (db.update(db.localPracticeCueEntries)
+              ..where((row) => row.cueIndex.equals(0)))
+            .write(LocalPracticeCueEntriesCompanion(originalText: Value(text)));
+        await repo.refreshForCurrentUser();
+      }
+
+      await editFirstCue('  A  short\n  introduction  ');
+      expect(repo.videos.single.title, 'A short introduction');
+      await editFirstCue(' \n\t ');
+      expect(repo.videos.single.title, 'World');
+      await editFirstCue(List.filled(44, '👩🏽‍💻').join());
+      final short = repo.videos.single.title;
+      expect(short.characters.length, 36);
+      expect(short, '${List.filled(35, '👩🏽‍💻').join()}…');
+      expect((await repo.fetchVideo(id))!.title, short);
+      expect(
+        (await db.select(db.localPracticeEntries).getSingle()).title,
+        'Test clip',
       );
       await repo.deleteVideo(id);
       expect(repo.videos, isEmpty);

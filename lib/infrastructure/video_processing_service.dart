@@ -90,6 +90,9 @@ class VideoProcessingService {
     'bantera/video_processing',
   );
 
+  Future<Uint8List?> practiceVideoCover(String path) =>
+      _channel.invokeMethod<Uint8List>('practiceVideoCover', path);
+
   /// Ensures on-device SpeechTranscriber assets for [localeIdentifier] are
   /// downloaded (iOS 26+). Call before long-running work that will transcribe
   /// later (e.g. AI audio generation) so the user isn’t stuck after dialogue

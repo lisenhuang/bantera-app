@@ -1,6 +1,6 @@
-import 'local_audio_storage.dart';
 import 'dart:io';
 
+import 'package:characters/characters.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/auth_session_notifier.dart';
 import '../domain/models/models.dart';
+import 'local_audio_storage.dart';
 import 'local_practice_database.dart';
 import 'video_processing_service.dart';
 
@@ -536,17 +537,29 @@ class LocalPracticeRepository extends ChangeNotifier {
   Future<List<LocalPracticeVideoSummary>> _loadSummaries(
     String ownerCacheKey,
   ) async {
+    final videos = _database.localPracticeEntries;
+    final cues = _database.localPracticeCueEntries;
+    // One indexed lookup per row, including videos saved before cue titles.
+    final firstCue = drift.subqueryExpression<String>(
+      _database.selectOnly(cues)
+        ..addColumns([cues.originalText])
+        ..where(
+          cues.itemId.equalsExp(videos.id) & cues.originalText.regexp(r'\S'),
+        )
+        ..orderBy([drift.OrderingTerm.asc(cues.cueIndex)])
+        ..limit(1),
+    );
     final entries =
-        await (_database.select(_database.localPracticeEntries)
-              ..where((table) => table.ownerCacheKey.equals(ownerCacheKey))
-              ..orderBy([
-                (table) => drift.OrderingTerm.desc(table.updatedAtMillis),
-              ]))
+        await (_database.select(videos).join([])
+              ..addColumns([firstCue])
+              ..where(videos.ownerCacheKey.equals(ownerCacheKey))
+              ..orderBy([drift.OrderingTerm.desc(videos.updatedAtMillis)]))
             .get();
 
     final normalized = <LocalPracticeVideoSummary>[];
-    for (final entry in entries) {
-      normalized.add(await _mapSummary(await _normalizeEntryPath(entry)));
+    for (final row in entries) {
+      final entry = await _normalizeEntryPath(row.readTable(videos));
+      normalized.add(await _mapSummary(entry, row.read(firstCue)));
     }
     return normalized;
   }
@@ -592,13 +605,25 @@ class LocalPracticeRepository extends ChangeNotifier {
     return attempts;
   }
 
+  static String _practiceTitle(String? cue, String fallback) {
+    final text = (cue ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (text.isEmpty) return fallback;
+    final characters = text.characters;
+    if (characters.length <= 36) return text;
+    final prefix = characters.take(35).toString();
+    final space = prefix.lastIndexOf(' ');
+    final short = space >= 24 ? prefix.substring(0, space) : prefix.trimRight();
+    return '$short…';
+  }
+
   Future<LocalPracticeVideoSummary> _mapSummary(
     LocalPracticeEntry entry,
+    String? firstCue,
   ) async {
     final resolvedVideoPath = await _resolveVideoPath(entry.localVideoPath);
     return LocalPracticeVideoSummary(
       id: entry.id,
-      title: entry.title,
+      title: _practiceTitle(firstCue, entry.title),
       transcriptPreview: entry.transcriptPreview,
       spokenLanguage: entry.spokenLanguage,
       accent: entry.accent,
@@ -622,7 +647,13 @@ class LocalPracticeRepository extends ChangeNotifier {
     final resolvedVideoPath = await _resolveVideoPath(entry.localVideoPath);
     return LocalPracticeVideo(
       id: entry.id,
-      title: entry.title,
+      title: _practiceTitle(
+        cues
+            .where((cue) => cue.originalText.trim().isNotEmpty)
+            .firstOrNull
+            ?.originalText,
+        entry.title,
+      ),
       transcriptPreview: entry.transcriptPreview,
       spokenLanguage: entry.spokenLanguage,
       accent: entry.accent,

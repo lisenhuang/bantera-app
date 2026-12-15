@@ -1,0 +1,11 @@
+"share.choose" = "Escolha um vídeo para praticar";
+"share.loading" = "Carregando vídeo…";
+"share.cancel" = "Cancelar";
+"share.close" = "Fechar";
+"share.noVideos" = "Nenhum vídeo encontrado. Compartilhe outra publicação com vídeo ou um reel.";
+"share.saved" = "Vídeo salvo. Abra o Bantera para praticar.";
+"share.tooLarge" = "O vídeo excede o limite de 250 MB. Escolha um vídeo menor.";
+"share.failed" = "Não foi possível carregar o vídeo. Tente novamente ou compartilhe uma publicação pública.";
+"share.open" = "Abrir Bantera";
+"share.openManually" = "Se o Bantera não abriu, toque em Bantera na Tela de Início. Seu vídeo estará pronto para praticar.";
+"share.done" = "Concluído";
