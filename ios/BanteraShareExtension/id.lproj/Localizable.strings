@@ -3,9 +3,10 @@
 "share.cancel" = "Batal";
 "share.close" = "Tutup";
 "share.noVideos" = "Video tidak ditemukan. Bagikan postingan lain yang berisi video atau Reel.";
-"share.saved" = "Video disimpan. Buka Bantera untuk berlatih.";
+"share.opening" = "Membuka Bantera…";
+"share.saved" = "Buka Bantera untuk melanjutkan impor.";
 "share.tooLarge" = "Video melebihi batas 250 MB. Pilih video yang lebih kecil.";
 "share.failed" = "Video tidak dapat dimuat. Coba lagi atau bagikan postingan publik.";
 "share.open" = "Buka Bantera";
-"share.openManually" = "Jika Bantera tidak terbuka, ketuk Bantera di Layar Utama. Video Anda akan siap untuk latihan.";
+"share.openManually" = "Jika Bantera tidak terbuka, ketuk ikonnya di Layar Utama untuk melanjutkan impor.";
 "share.done" = "Selesai";

@@ -238,6 +238,70 @@ final class InstagramVideoTests: XCTestCase {
         }
     }
 
+    func testHandoffTimeoutAllowsRetryAndIgnoresLateResponses() throws {
+        var handoff = PracticeVideoHandoff.preparing
+        let initial = try XCTUnwrap(handoff.begin())
+        XCTAssertNil(handoff.begin())
+        handoff.resolve(initial, opened: false)
+        XCTAssertEqual(handoff, .manual)
+        let retry = try XCTUnwrap(handoff.begin())
+        handoff.resolve(initial, opened: true)
+        XCTAssertEqual(handoff, .opening(retry))
+        handoff.resolve(retry, opened: true)
+        handoff.resolve(retry, opened: false)
+        XCTAssertEqual(handoff, .finished)
+        XCTAssertNil(handoff.begin())
+    }
+
+    func testHandoffQueuesThePostBeforeLookupAndDoesNotExposeItInTheURL() throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: folder) }
+        let inbox = PracticeVideoInbox(directory: folder)
+        let tracked = URL(string: "https://instagram.com/share/reel/Token?igsh=tracking")!
+        let untrusted = URL(string: "https://example.org/reel/ABC/")!
+        XCTAssertThrowsError(try inbox.publish(links: [untrusted], movies: []))
+        XCTAssertNil(try inbox.take())
+        try inbox.publish(links: [tracked, untrusted, post], movies: [])
+
+        XCTAssertEqual(PracticeVideoInbox.handoffURL.absoluteString, "bantera://practice/video")
+        let claim = try XCTUnwrap(PracticeVideoInbox(directory: folder).take())
+        defer { try? fm.removeItem(at: claim) }
+        XCTAssertEqual(claim.pathExtension, "share")
+        let input = try PracticeVideoInbox.contents(of: claim)
+        XCTAssertEqual(input.links.map(\.absoluteString), ["https://www.instagram.com/share/reel/Token", post.absoluteString])
+        XCTAssertTrue(input.movies.isEmpty)
+        XCTAssertNil(try inbox.take())
+    }
+
+    func testHandoffPreservesFallbackMoviesAsOneShareAndCleansUpIncompleteWrites() async throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: folder) }
+        let inbox = PracticeVideoInbox(directory: folder)
+        let missing = folder.appendingPathComponent(".missing.mov")
+        XCTAssertThrowsError(try inbox.publish(links: [post], movies: [missing]))
+        XCTAssertTrue(try fm.contentsOfDirectory(atPath: folder.path).isEmpty)
+
+        let movies = try (0...11).map { index in
+            let movie = folder.appendingPathComponent(".source-\(index).mov")
+            try Data([UInt8(index)]).write(to: movie)
+            return movie
+        }
+        try inbox.publish(links: [post], movies: movies)
+        let claim = try XCTUnwrap(inbox.take())
+        defer { try? fm.removeItem(at: claim) }
+        let input = try PracticeVideoInbox.contents(of: claim)
+        let fallback = try await SharedVideo.load(links: input.links, resolve: { _ in
+            throw InstagramImportError.unavailable
+        }, attachments: { input.movies })
+        XCTAssertEqual(fallback, input.movies.map(SharedVideo.movie))
+        XCTAssertEqual(try input.movies.map { try Data(contentsOf: $0) }, (0...11).map { Data([UInt8($0)]) })
+        XCTAssertNil(try inbox.take())
+    }
+
     func testOnlyCompletedSharesAreConsumedOnceAndSurviveReopening() throws {
         let fm = FileManager.default
         let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)

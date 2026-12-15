@@ -11,7 +11,11 @@ class PracticeVideoShares {
     required this.canPresent,
     required this.open,
     required this.onError,
-  });
+  }) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'checkPending') check();
+    });
+  }
 
   static const _channel = MethodChannel('bantera/practice_video_shares');
   final Listenable interactions;
@@ -88,6 +92,7 @@ class PracticeVideoShares {
 
   void dispose() {
     _disposed = true;
+    _channel.setMethodCallHandler(null);
     _stopWaiting();
   }
 }

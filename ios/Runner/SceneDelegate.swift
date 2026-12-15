@@ -14,12 +14,12 @@ class SceneDelegate: FlutterSceneDelegate {
     super.scene(scene, willConnectTo: session, options: connectionOptions)
     window.makeKeyAndVisible()
     for context in connectionOptions.urlContexts {
-      app.practiceWidgetBridge?.open(context.url)
+      app.openPracticeURL(context.url)
     }
   }
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     let app = UIApplication.shared.delegate as? AppDelegate
-    let remaining = Set(URLContexts.filter { app?.practiceWidgetBridge?.open($0.url) != true })
+    let remaining = Set(URLContexts.filter { app?.openPracticeURL($0.url) != true })
     if !remaining.isEmpty { super.scene(scene, openURLContexts: remaining) }
   }
 }

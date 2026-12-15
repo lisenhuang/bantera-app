@@ -3,9 +3,10 @@
 "share.cancel" = "Hủy";
 "share.close" = "Đóng";
 "share.noVideos" = "Không tìm thấy video. Hãy chia sẻ bài viết khác có video hoặc một thước phim Reels.";
-"share.saved" = "Đã lưu video. Mở Bantera để luyện tập.";
+"share.opening" = "Đang mở Bantera…";
+"share.saved" = "Mở Bantera để tiếp tục nhập.";
 "share.tooLarge" = "Video vượt quá giới hạn 250 MB. Hãy chọn video nhỏ hơn.";
 "share.failed" = "Không thể tải video này. Hãy thử lại hoặc chia sẻ một bài viết công khai.";
 "share.open" = "Mở Bantera";
-"share.openManually" = "Nếu Bantera chưa mở, hãy chạm vào Bantera trên Màn hình chính. Video của bạn sẽ sẵn sàng để luyện tập.";
+"share.openManually" = "Nếu Bantera chưa mở, hãy chạm vào biểu tượng ứng dụng trên Màn hình chính để tiếp tục nhập.";
 "share.done" = "Xong";

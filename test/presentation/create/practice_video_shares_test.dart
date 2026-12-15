@@ -8,6 +8,48 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const channel = MethodChannel('bantera/practice_video_shares');
 
+  testWidgets('a foreground handoff wakes the inbox without a resume', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final ready = Completer<String?>();
+    final opened = <String>[];
+    var reads = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'takePending');
+      return ++reads == 1 ? ready.future : null;
+    });
+    final shares = PracticeVideoShares(
+      interactions: ValueNotifier(true),
+      canPresent: () => true,
+      open: (path) async => opened.add(path),
+      onError: () => fail('Unexpected import error'),
+    );
+
+    Future<void> wake() async {
+      await messenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall('checkPending'),
+        ),
+        (_) {},
+      );
+      await tester.pump();
+    }
+
+    await wake();
+    await wake();
+    expect(reads, 1);
+    expect(opened, isEmpty);
+    ready.complete('/tmp/Instagram-clip.mp4');
+    await tester.pumpAndSettle();
+    expect(opened, ['/tmp/Instagram-clip.mp4']);
+    expect(reads, 2);
+    shares.dispose();
+    await wake();
+    expect(reads, 2);
+  });
+
   testWidgets('resume during an empty read checks once more for a new share', (
     tester,
   ) async {
