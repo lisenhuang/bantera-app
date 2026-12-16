@@ -52,6 +52,10 @@
 		A587FA90980ED358D5048AC6 /* PracticeVideoInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63E7CE3CF12BE7270698D2F0 /* PracticeVideoInbox.swift */; };
 		46FFB278B821F5304BA6C811 /* InstagramVideoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1224986062833149E98F58AE /* InstagramVideoTests.swift */; };
 		16019D1AEAA184038D1E7FAA /* InstagramPost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC27FFB6034F3557B5355346 /* InstagramPost.swift */; };
+		64B9C622B6F244CC64001001 /* InstagramPost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC27FFB6034F3557B5355346 /* InstagramPost.swift */; };
+		64B9C622B6F244CC64001002 /* InstagramVideoImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68479FEA7B0DABAEEC8846F4 /* InstagramVideoImporter.swift */; };
+		64B9C622B6F244CC64001003 /* PracticeVideoImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64B9C622B6F244CC64001004 /* PracticeVideoImportView.swift */; };
+		64B9C622B6F244CC64001005 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = BA9DE1939677D6177310FDCE /* Localizable.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -200,6 +204,7 @@
 		68ECF4FF2E5B0911F17CCFF2 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		63E7CE3CF12BE7270698D2F0 /* PracticeVideoInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeVideoInbox.swift; sourceTree = "<group>"; };
 		1224986062833149E98F58AE /* InstagramVideoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstagramVideoTests.swift; sourceTree = "<group>"; };
+		64B9C622B6F244CC64001004 /* PracticeVideoImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeVideoImportView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -346,6 +351,7 @@
 				97C147021CF9000F007C117D /* Info.plist */,
 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
+				64B9C622B6F244CC64001004 /* PracticeVideoImportView.swift */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				BACEAACC0000000000000002 /* BanteraLocalAudioStorage.swift */,
 				C011CA110000000000000002 /* BanteraCallKitBridge.swift */,
@@ -583,6 +589,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				64B9C622B6F244CC64001005 /* Localizable.strings in Resources */,
 				97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */,
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
@@ -761,6 +768,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				64B9C622B6F244CC64001001 /* InstagramPost.swift in Sources */,
+				64B9C622B6F244CC64001002 /* InstagramVideoImporter.swift in Sources */,
+				64B9C622B6F244CC64001003 /* PracticeVideoImportView.swift in Sources */,
 				A587FA90980ED358D5048AC6 /* PracticeVideoInbox.swift in Sources */,
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				BACEAACC0000000000000001 /* BanteraLocalAudioStorage.swift in Sources */,

@@ -3,9 +3,10 @@
 "share.cancel" = "Cancel";
 "share.close" = "Close";
 "share.noVideos" = "No videos found. Share another post or Reel with a video.";
-"share.saved" = "Video saved. Open Bantera to practice.";
+"share.opening" = "Opening Bantera…";
+"share.saved" = "Open Bantera to continue importing.";
 "share.tooLarge" = "Video exceeds the 250 MB limit. Choose a smaller video.";
 "share.failed" = "Couldn’t load this video. Try again or share a public post.";
 "share.open" = "Open Bantera";
-"share.openManually" = "If Bantera didn’t open, tap Bantera on your Home Screen. Your video will be ready to practice.";
+"share.openManually" = "If Bantera didn’t open, tap its icon on your Home Screen to continue importing.";
 "share.done" = "Done";

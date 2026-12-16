@@ -200,6 +200,35 @@ void main() {
     expect(_subtitle('Hello'), findsNothing);
   });
 
+  testWidgets(
+    'separate taps can still hide text when no language is available',
+    (tester) async {
+      var requests = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        _translation,
+        (_) async {
+          requests++;
+          return [];
+        },
+      );
+      await _openPlayer(tester);
+      await tester.tap(find.text('Show Transcript'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Translate'));
+      await tester.pumpAndSettle();
+      expect(_subtitle('Hello'), findsOneWidget);
+      expect(find.text('Hide Text'), findsOneWidget);
+      await tester.tap(find.text('Hide Text'));
+      await tester.pumpAndSettle();
+      expect(_subtitle('Hello'), findsNothing);
+      expect(requests, 1);
+      // The next reveal can try again after language settings change.
+      await tester.tap(find.text('Show Transcript'));
+      await tester.pumpAndSettle();
+      expect(find.text('Translate'), findsOneWidget);
+    },
+  );
+
   testWidgets('a late language lookup cannot reveal the next cue', (
     tester,
   ) async {

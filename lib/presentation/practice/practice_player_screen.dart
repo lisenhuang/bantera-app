@@ -126,6 +126,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
   bool get _localVideo => _isSavedLocalPractice && !widget.mediaItem.isAudioOnly &&
       widget.mediaItem.id.startsWith('local-practice-');
   bool _isTranslating = false;
+  bool _translationAttempted = false;
   int _foregroundTranslationToken = 0;
   final Set<String> _backgroundTranslationKeys = <String>{};
   String? _translationErrorMessage;
@@ -494,13 +495,13 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     if (initialSavedCue != null) {
       final resolved = _resolveInitialSavedCueIndex(initialSavedCue);
       if (resolved != null && mounted) {
-        setState(() => _currentCueIndex = resolved);
+        setState(() => _moveToCue(resolved));
         return;
       }
     }
     final initial = widget.initialCueIndex;
     if (initial != null && initial >= 0 && initial < cues.length) {
-      if (mounted) setState(() => _currentCueIndex = initial);
+      if (mounted) setState(() => _moveToCue(initial));
       return;
     }
     final store = PracticeProgressStore.instance;
@@ -512,7 +513,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     if (entry != null) {
       // Resolve by media time when the user has changed sentence mode.
       setState(
-        () => _currentCueIndex = entry.resolveCueIndex(cues, _activeCueMode),
+        () => _moveToCue(entry.resolveCueIndex(cues, _activeCueMode)),
       );
       return;
     }
@@ -521,7 +522,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       owner: _historyOwner,
     );
     if (saved > 0 && saved < cues.length && mounted) {
-      setState(() => _currentCueIndex = saved);
+      setState(() => _moveToCue(saved));
     }
   }
 
@@ -971,7 +972,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       }
       _lastKnownAudioPositionMs = cues[next].startTimeMs;
       setState(() {
-        _currentCueIndex = next;
+        _moveToCue(next);
         _playAllInBetweenCueGap = false;
       });
       unawaited(_savePracticeProgress());
@@ -1015,7 +1016,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       }
       _lastKnownVideoPositionMs = cues[next].startTimeMs;
       setState(() {
-        _currentCueIndex = next;
+        _moveToCue(next);
         _playAllInBetweenCueGap = false;
       });
       unawaited(_savePracticeProgress());
@@ -1180,7 +1181,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
             }
           }
           if (newIndex != _currentCueIndex) {
-            setState(() => _currentCueIndex = newIndex);
+            setState(() => _moveToCue(newIndex));
             unawaited(_savePracticeProgress());
           }
           if (posMs >= _playbackStopMsForCueIndex(cues.length - 1)) {
@@ -1275,7 +1276,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
           i++;
         }
         if (i != _currentCueIndex) {
-          setState(() => _currentCueIndex = i);
+          setState(() => _moveToCue(i));
           unawaited(_savePracticeProgress());
         }
       }
@@ -1376,6 +1377,18 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     }
   }
 
+  // Shadowing keeps completed reveals visible across cues. A pending lookup
+  // belongs to the cue that started it, including during automatic playback.
+  void _moveToCue(int index, {bool hideSubtitles = false}) {
+    if (index == _currentCueIndex && !hideSubtitles) return;
+    _currentCueIndex = index;
+    if (hideSubtitles || _isTranslating) _subtitleState = SubtitleState.hidden;
+    _isTranslating = false;
+    _translationAttempted = false;
+    _translationErrorMessage = null;
+    _foregroundTranslationToken++;
+  }
+
   _SubtitleAction get _subtitleAction {
     final canTranslate = supportsBuiltInTranslation;
     final together =
@@ -1383,7 +1396,8 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     return switch (_subtitleState) {
       SubtitleState.hidden when together => _SubtitleAction.showBoth,
       SubtitleState.hidden => _SubtitleAction.showTranscript,
-      SubtitleState.original when canTranslate && !together =>
+      SubtitleState.original
+          when canTranslate && !together && !_translationAttempted =>
         _SubtitleAction.translate,
       _ => _SubtitleAction.hide,
     };
@@ -1446,6 +1460,8 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
           ? SubtitleState.hidden
           : SubtitleState.original;
       _translationErrorMessage = null;
+      // Allow Hide Text even when there is no language pair or setup is cancelled.
+      _translationAttempted = translate;
       _isTranslating = translate;
     });
     if (!translate) return;
@@ -3215,6 +3231,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
       _translatedCueTextsByMode = const {};
       _translatedLanguageIdentifiersByMode = const {};
       _translationErrorMessage = null;
+      _translationAttempted = false;
       _backgroundTranslationKeys.clear();
       _translationGeneration += 1;
       if (_subtitleState == SubtitleState.translated) {
@@ -3262,20 +3279,7 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     setState(() {
       _sentenceMode = mode;
       _timedUnits = _buildTimedUnits();
-      final newMode = _activeCueSentenceMode;
-      final currentCue = _activeCues.isEmpty ? null : _activeCues.first;
-      final hasTranslation = currentCue == null
-          ? false
-          : (_translatedCueTextsFor(
-                  newMode,
-                )[currentCue.id]?.trim().isNotEmpty ??
-                false);
-      if (_subtitleState == SubtitleState.translated) {
-        _subtitleState = hasTranslation
-            ? SubtitleState.translated
-            : SubtitleState.original;
-      }
-      _currentCueIndex = 0;
+      _moveToCue(0, hideSubtitles: true);
     });
     await _selectCue(0);
   }
@@ -4004,12 +4008,8 @@ class _PracticePlayerScreenState extends State<PracticePlayerScreen> {
     if (!mounted) return;
 
     setState(() {
-      _currentCueIndex = nextIndex;
-      _subtitleState = SubtitleState.hidden;
-      _translationErrorMessage = null;
+      _moveToCue(nextIndex, hideSubtitles: true);
       _isPlaying = false;
-      _isTranslating = false;
-      _foregroundTranslationToken++;
     });
 
     unawaited(_savePracticeProgress());

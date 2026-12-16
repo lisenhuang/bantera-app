@@ -3,6 +3,7 @@ import Foundation
 import ImageIO
 
 /// Keep the ephemeral session alive through preview selection and the final download.
+@available(iOS 26.0, *)
 final class InstagramVideoImporter: Sendable {
     private let session: URLSession
 
@@ -100,6 +101,7 @@ final class InstagramVideoImporter: Sendable {
     }
 }
 
+@available(iOS 26.0, *)
 private final class InstagramDownloadGuard: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let limit: Int64
     private let media: Bool

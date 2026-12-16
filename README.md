@@ -14,6 +14,12 @@
 ![iOS](https://img.shields.io/badge/iOS-18%2B-black?logo=apple)
 ![Localization](https://img.shields.io/badge/Localization-EN%20%7C%20JA%20%7C%20KO%20%7C%20ZH-brightgreen)
 
+## Practice with a video from Instagram
+
+On iOS 26 or later, share a public post or Reel and choose **Bantera**. The extension saves the share locally and asks iOS to open Bantera. If you stay in Instagram, tap **Open Bantera** or launch Bantera from the Home Screen. Bantera checks for pending shares on launch and resume, and waits for active calls or practice to finish.
+
+Bantera looks up the post on your device. A single video opens automatically. For a carousel with multiple videos, choose one thumbnail. Select the spoken language to start practice. Private posts, posts requiring login and videos larger than 250 MB may be unavailable.
+
 ## Adaptive iPhone Duo layouts
 
 See the [visual guide and simulator screenshots](docs/iphone-duo-visual-guide.md) for Practice, Chats, Goal, Split View and tabletop layouts. [Implementation and verification notes](docs/iphone-duo-layout.md) describe the native bridge and regression coverage.

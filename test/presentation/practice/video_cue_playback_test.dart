@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:app/core/apple_system_version.dart';
+import 'package:app/core/settings_notifier.dart';
 import 'package:app/domain/models/models.dart';
 import 'package:app/infrastructure/play_all_pause_store.dart';
 import 'package:app/infrastructure/practice_playback_speed_store.dart';
@@ -163,6 +165,42 @@ Future<void> _startShadowing(WidgetTester tester, _Video video) async {
 }
 
 void main() {
+  testWidgets('shadowing invalidates a pending reveal on automatic advance', (
+    tester,
+  ) async {
+    translationCapabilityForTesting = true;
+    addTearDown(() => translationCapabilityForTesting = null);
+    final lookup = Completer<List<dynamic>>();
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('bantera/translation'),
+      (_) => lookup.future,
+    );
+    final video = await _openVideo(tester, secondStartMs: 3000);
+    final settings = SettingsNotifier.instance;
+    await tester.runAsync(
+      () => settings.setShowTranslationWithTranscript(true),
+    );
+    addTearDown(() => settings.setShowTranslationWithTranscript(false));
+    await tester.pump();
+    await _startShadowing(tester, video);
+    await tester.tap(find.text('Show Both'));
+    await tester.pump();
+    expect(find.text('Translating…'), findsOneWidget);
+    video.position = const Duration(milliseconds: 3050);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(find.text('2/3'), findsOneWidget);
+    expect(find.text('Translating…'), findsNothing);
+    lookup.complete([
+      {'identifier': 'fr', 'displayName': 'French', 'isInstalled': true},
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Choose Translation Language'), findsNothing);
+    expect(find.text('Show Both'), findsOneWidget);
+    expect(video.playing, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'video adds 500 ms, resumes within it and replays from cue start',
     (tester) async {

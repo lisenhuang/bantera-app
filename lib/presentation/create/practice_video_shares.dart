@@ -11,7 +11,11 @@ class PracticeVideoShares {
     required this.canPresent,
     required this.open,
     required this.onError,
-  });
+  }) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'checkPending') check();
+    });
+  }
 
   static const _channel = MethodChannel('bantera/practice_video_shares');
   final Listenable interactions;
@@ -25,9 +29,11 @@ class PracticeVideoShares {
   bool _scheduled = false;
   bool _waiting = false;
   String? _pendingPath;
+  Timer? _presentationRetry;
 
   void check() {
     if (_disposed || _scheduled) return;
+    _presentationRetry?.cancel();
     _scheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scheduled = false;
@@ -73,8 +79,15 @@ class PracticeVideoShares {
       await open(path);
       // Another share can arrive while the first practice session is open.
       _checkAgain = true;
-    } on PlatformException {
-      if (!_disposed) onError();
+    } on PlatformException catch (error) {
+      if (_disposed) return;
+      if (error.code == 'share_busy') {
+        // Dismissing a native sheet may not send a Flutter resume event.
+        // Recheck call/recording state before trying to claim the share.
+        _presentationRetry = Timer(const Duration(seconds: 1), check);
+      } else {
+        onError();
+      }
     } on MissingPluginException {
       // An older host has no share extension.
     } finally {
@@ -88,6 +101,8 @@ class PracticeVideoShares {
 
   void dispose() {
     _disposed = true;
+    _presentationRetry?.cancel();
+    _channel.setMethodCallHandler(null);
     _stopWaiting();
   }
 }

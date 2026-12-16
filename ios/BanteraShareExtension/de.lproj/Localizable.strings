@@ -3,9 +3,10 @@
 "share.cancel" = "Abbrechen";
 "share.close" = "Schließen";
 "share.noVideos" = "Keine Videos gefunden. Teile einen anderen Beitrag mit Video oder ein Reel.";
-"share.saved" = "Video gespeichert. Öffne Bantera zum Üben.";
+"share.opening" = "Bantera wird geöffnet…";
+"share.saved" = "Öffne Bantera, um den Import fortzusetzen.";
 "share.tooLarge" = "Das Video ist größer als 250 MB. Wähle ein kleineres Video.";
 "share.failed" = "Das Video konnte nicht geladen werden. Versuche es erneut oder teile einen öffentlichen Beitrag.";
 "share.open" = "Bantera öffnen";
-"share.openManually" = "Falls sich Bantera nicht öffnet, tippe auf dem Home-Bildschirm auf Bantera. Dein Video ist zum Üben bereit.";
+"share.openManually" = "Falls sich Bantera nicht öffnet, tippe auf dem Home-Bildschirm auf das App-Symbol, um den Import fortzusetzen.";
 "share.done" = "Fertig";

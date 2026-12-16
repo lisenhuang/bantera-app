@@ -3,9 +3,10 @@
 "share.cancel" = "Anuluj";
 "share.close" = "Zamknij";
 "share.noVideos" = "Nie znaleziono filmów. Udostępnij inny post z filmem lub rolkę.";
-"share.saved" = "Film zapisany. Otwórz Bantera, aby ćwiczyć.";
+"share.opening" = "Otwieranie aplikacji Bantera…";
+"share.saved" = "Otwórz aplikację Bantera, aby kontynuować import.";
 "share.tooLarge" = "Film przekracza limit 250 MB. Wybierz mniejszy film.";
 "share.failed" = "Nie udało się wczytać filmu. Spróbuj ponownie lub udostępnij publiczny post.";
 "share.open" = "Otwórz Bantera";
-"share.openManually" = "Jeśli aplikacja Bantera się nie otworzyła, stuknij jej ikonę na ekranie początkowym. Film będzie gotowy do ćwiczeń.";
+"share.openManually" = "Jeśli aplikacja Bantera się nie otworzyła, stuknij jej ikonę na ekranie początkowym, aby kontynuować import.";
 "share.done" = "Gotowe";

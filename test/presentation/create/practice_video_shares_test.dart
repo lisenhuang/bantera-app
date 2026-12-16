@@ -8,6 +8,83 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const channel = MethodChannel('bantera/practice_video_shares');
 
+  testWidgets('a native sheet delays a pending share until it can be shown', (
+    tester,
+  ) async {
+    final available = ValueNotifier(true);
+    final opened = <String>[];
+    var reads = 0;
+    var errors = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      _,
+    ) async {
+      reads++;
+      if (reads == 1) throw PlatformException(code: 'share_busy');
+      return reads == 2 ? '/tmp/queued.mp4' : null;
+    });
+    final shares = PracticeVideoShares(
+      interactions: available,
+      canPresent: () => available.value,
+      open: (path) async => opened.add(path),
+      onError: () => errors++,
+    )..check();
+    addTearDown(shares.dispose);
+    await tester.pump();
+    expect(errors, 0);
+    // A call starting during the delay must prevent even a native claim.
+    available.value = false;
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(reads, 1);
+    available.value = true;
+    await tester.pumpAndSettle();
+    expect(opened, ['/tmp/queued.mp4']);
+    expect(reads, 3);
+    expect(errors, 0);
+  });
+
+  testWidgets('a foreground handoff wakes the inbox without a resume', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final ready = Completer<String?>();
+    final opened = <String>[];
+    var reads = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'takePending');
+      return ++reads == 1 ? ready.future : null;
+    });
+    final shares = PracticeVideoShares(
+      interactions: ValueNotifier(true),
+      canPresent: () => true,
+      open: (path) async => opened.add(path),
+      onError: () => fail('Unexpected import error'),
+    );
+
+    Future<void> wake() async {
+      await messenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall('checkPending'),
+        ),
+        (_) {},
+      );
+      await tester.pump();
+    }
+
+    await wake();
+    await wake();
+    expect(reads, 1);
+    expect(opened, isEmpty);
+    ready.complete('/tmp/Instagram-clip.mp4');
+    await tester.pumpAndSettle();
+    expect(opened, ['/tmp/Instagram-clip.mp4']);
+    expect(reads, 2);
+    shares.dispose();
+    await wake();
+    expect(reads, 2);
+  });
+
   testWidgets('resume during an empty read checks once more for a new share', (
     tester,
   ) async {

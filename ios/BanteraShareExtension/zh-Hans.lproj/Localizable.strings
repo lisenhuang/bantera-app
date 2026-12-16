@@ -3,9 +3,10 @@
 "share.cancel" = "取消";
 "share.close" = "关闭";
 "share.noVideos" = "未找到视频。请分享其他包含视频的帖子或 Reels 短视频。";
-"share.saved" = "视频已保存。打开 Bantera 开始练习。";
+"share.opening" = "正在打开 Bantera…";
+"share.saved" = "打开 Bantera 继续导入。";
 "share.tooLarge" = "视频超过 250 MB，请选择较小的视频。";
 "share.failed" = "无法加载此视频。请重试或分享公开帖子。";
 "share.open" = "打开 Bantera";
-"share.openManually" = "如果 Bantera 没有打开，请在主屏幕上轻点 Bantera。视频已保存，打开后即可练习。";
+"share.openManually" = "如果 Bantera 没有打开，请在主屏幕上轻点应用图标以继续导入。";
 "share.done" = "完成";

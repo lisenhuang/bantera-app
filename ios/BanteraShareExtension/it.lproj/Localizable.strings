@@ -3,9 +3,10 @@
 "share.cancel" = "Annulla";
 "share.close" = "Chiudi";
 "share.noVideos" = "Nessun video trovato. Condividi un altro post con un video o un reel.";
-"share.saved" = "Video salvato. Apri Bantera per esercitarti.";
+"share.opening" = "Apertura di Bantera…";
+"share.saved" = "Apri Bantera per continuare l’importazione.";
 "share.tooLarge" = "Il video supera i 250 MB. Scegli un video più piccolo.";
 "share.failed" = "Impossibile caricare il video. Riprova o condividi un post pubblico.";
 "share.open" = "Apri Bantera";
-"share.openManually" = "Se Bantera non si è aperta, tocca Bantera nella schermata Home. Il video sarà pronto per esercitarti.";
+"share.openManually" = "Se Bantera non si è aperta, tocca la sua icona sulla schermata Home per continuare l’importazione.";
 "share.done" = "Fine";

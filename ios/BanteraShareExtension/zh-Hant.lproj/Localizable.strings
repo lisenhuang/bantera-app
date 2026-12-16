@@ -3,9 +3,10 @@
 "share.cancel" = "取消";
 "share.close" = "關閉";
 "share.noVideos" = "找不到影片。請分享其他含有影片的貼文或 Reels 短片。";
-"share.saved" = "已儲存影片。開啟 Bantera 開始練習。";
+"share.opening" = "正在開啟 Bantera…";
+"share.saved" = "開啟 Bantera 繼續匯入。";
 "share.tooLarge" = "影片超過 250 MB，請選擇較小的影片。";
 "share.failed" = "無法載入這部影片。請再試一次或分享公開貼文。";
 "share.open" = "開啟 Bantera";
-"share.openManually" = "如果 Bantera 沒有開啟，請在主畫面點一下 Bantera。影片已儲存，開啟後即可練習。";
+"share.openManually" = "如果 Bantera 沒有開啟，請在主畫面點一下 App 圖像以繼續匯入。";
 "share.done" = "完成";

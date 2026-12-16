@@ -20,6 +20,9 @@ import UserNotifications
   private var pushNotificationsBridge: BanteraPushNotificationsBridge?
   private var pendingNotificationTap: [String: String]?
   private var aiCallActivityBridge: BanteraAiCallActivityBridge?
+  private lazy var practiceVideoShares = FlutterMethodChannel(
+    name: "bantera/practice_video_shares", binaryMessenger: callEngine.binaryMessenger
+  )
   var practiceWidgetBridge: BanteraPracticeWidgetBridge?
   var aiAudioBridge: BanteraAiAudioBridge?
   private var photoSaveBridge: BanteraPhotoSaveBridge?
@@ -55,7 +58,8 @@ import UserNotifications
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
     if response.notification.request.identifier == PracticeVideoInbox.notificationID {
-      // Startup and resume drain the inbox. Keep this tap out of chat routing.
+      // A notification tap can arrive while this scene is already active.
+      openPracticeURL(PracticeVideoInbox.handoffURL)
       completionHandler()
       return
     }
@@ -103,6 +107,17 @@ import UserNotifications
     super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
   }
 
+  @discardableResult
+  func openPracticeURL(_ url: URL) -> Bool {
+    guard url == PracticeVideoInbox.handoffURL else {
+      return practiceWidgetBridge?.open(url) == true
+    }
+    // A running scene (e.g. Split View) may not get a resume event.
+    // A cold launch also checks the inbox once Flutter is ready.
+    practiceVideoShares.invokeMethod("checkPending", arguments: nil)
+    return true
+  }
+
   private func configureEngine() {
     GeneratedPluginRegistrant.register(with: callEngine)
     FlutterMethodChannel(name: "bantera/word_boundaries", binaryMessenger: callEngine.binaryMessenger)
@@ -121,22 +136,36 @@ import UserNotifications
       do { try self?.prepareMediaPlayback(); result(nil) }
       catch { result(FlutterError(code: "playback_route", message: "Could not start playback.", details: nil)) }
     }
-    FlutterMethodChannel(name: "bantera/practice_video_shares", binaryMessenger: callEngine.binaryMessenger)
-      .setMethodCallHandler { call, result in
-        guard call.method == "takePending" else { result(FlutterMethodNotImplemented); return }
-        guard BanteraIosVersionRouting.useSpeechTranscriberRoutingPath else { result(nil); return }
-        do {
-          let file = try PracticeVideoInbox.shared().take()
-          if file != nil {
-            UNUserNotificationCenter.current().removeDeliveredNotifications(
-              withIdentifiers: [PracticeVideoInbox.notificationID]
-            )
-          }
-          result(file?.path)
-        } catch {
-          result(FlutterError(code: "share_unavailable", message: "Cannot open shared video", details: nil))
-        }
+    practiceVideoShares.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "takePending" else { result(FlutterMethodNotImplemented); return }
+      guard #available(iOS 26.0, *), BanteraIosVersionRouting.useSpeechTranscriberRoutingPath else {
+        result(nil); return
       }
+      do {
+        let presenter = self?.callEngine.viewController
+        let ready = presenter?.viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive
+          && presenter?.presentedViewController == nil
+        guard let item = try PracticeVideoInbox.shared().take(whenReady: ready),
+              let presenter else { result(nil); return }
+        UNUserNotificationCenter.current().removeDeliveredNotifications(
+          withIdentifiers: [PracticeVideoInbox.notificationID]
+        )
+        if item.pathExtension == "share" {
+          PracticeVideoImportView.present(item, from: presenter) { movie in
+            result(movie?.path)
+            // A cancelled or failed import should not block the next share.
+            if movie == nil { self?.practiceVideoShares.invokeMethod("checkPending", arguments: nil) }
+          }
+        } else {
+          // Standalone movies, including those saved by an older extension.
+          result(item.path)
+        }
+      } catch PracticeVideoInbox.ClaimError.presentationBusy {
+        result(FlutterError(code: "share_busy", message: nil, details: nil))
+      } catch {
+        result(FlutterError(code: "share_unavailable", message: "Cannot open shared video", details: nil))
+      }
+    }
     BanteraLocalAudioStorage.register(callEngine.binaryMessenger)
     waveformBridge = BanteraWaveformBridge(messenger: callEngine.binaryMessenger)
     rolePlaySpeechBridge = BanteraRolePlaySpeechBridge(messenger: callEngine.binaryMessenger) { [weak self] in

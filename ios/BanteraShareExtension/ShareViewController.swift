@@ -1,14 +1,26 @@
-import AVFoundation
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
 
 final class ShareViewController: UIViewController {
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        guard let context = extensionContext else { return }
-        let host = UIHostingController(rootView: PracticeShareView(context: context))
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard children.isEmpty, let context = extensionContext else { return }
+        let root = PracticeShareView(context: context) { [weak self] completion in
+            // Share extensions aren't guaranteed an application in the responder chain.
+            // Match Stereo Shift and Morphiqo, with a manual fallback when unavailable.
+            var responder: UIResponder? = self
+            while let current = responder {
+                if let application = current as? UIApplication {
+                    application.open(PracticeVideoInbox.handoffURL, options: [:], completionHandler: completion)
+                    return
+                }
+                responder = current.next
+            }
+            completion(false)
+        }
+        let host = UIHostingController(rootView: root)
         addChild(host)
         host.view.frame = view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -17,32 +29,15 @@ final class ShareViewController: UIViewController {
     }
 }
 
-private extension SharedVideo {
-    func thumbnail(using importer: InstagramVideoImporter) async throws -> CGImage? {
-        switch self {
-        case .instagram(let video):
-            guard let url = video.thumbnailURL else { return nil }
-            return try await importer.thumbnail(url)
-        case .movie(let file):
-            let generator = AVAssetImageGenerator(asset: AVURLAsset(url: file))
-            generator.appliesPreferredTrackTransform = true
-            generator.maximumSize = CGSize(width: 320, height: 320)
-            return try await generator.image(at: .zero).image
-        }
-    }
-}
-
 private final class ShareInput {
-    let importer = InstagramVideoImporter()
     private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 
     deinit { try? FileManager.default.removeItem(at: directory) }
 
-    func videos(in items: [NSExtensionItem]) async throws -> [SharedVideo] {
+    func publish(_ items: [NSExtensionItem]) async throws {
         let links = try await InstagramLink.links(in: items)
-        return try await SharedVideo.load(links: links, resolve: importer.resolve) {
-            try await attachedMovies(in: items.flatMap { $0.attachments ?? [] })
-        }
+        let movies = try await attachedMovies(in: items.flatMap { $0.attachments ?? [] })
+        try PracticeVideoInbox.shared().publish(links: links, movies: movies)
     }
 
     private func attachedMovies(in providers: [NSItemProvider]) async throws -> [URL] {
@@ -83,108 +78,89 @@ private final class ShareInput {
             }
         }
     }
-
-    func publish(_ video: SharedVideo) async throws {
-        let inbox = try PracticeVideoInbox.shared()
-        switch video {
-        case .movie(let file):
-            try inbox.publish(file, instagram: false)
-        case .instagram(let video):
-            let file = try await importer.download(video)
-            defer { try? FileManager.default.removeItem(at: file) }
-            try await InstagramVideoImporter.validate(file)
-            try inbox.publish(file, instagram: true)
-        }
-    }
 }
 
 private struct PracticeShareView: View {
     let context: NSExtensionContext
-    @State private var input = ShareInput()
-    @State private var videos = [SharedVideo]()
-    @State private var selection: Int?
+    let openApp: (@escaping (Bool) -> Void) -> Void
     @State private var message: LocalizedStringKey?
-    @State private var saved = false
-    @State private var attemptedOpen = false
-    @State private var finished = false
+    @State private var handoff = PracticeVideoHandoff.preparing
+    @State private var notified = false
     @State private var task: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 20) {
             Text(verbatim: "Bantera").font(.headline)
-            if saved {
-                ViewThatFits(in: .vertical) {
-                    savedVideo.fixedSize(horizontal: false, vertical: true)
-                    ScrollView { savedVideo }
+            switch handoff {
+            case .preparing:
+                if let message {
+                    Text(message)
+                    Button("share.close") { finish() }
+                } else {
+                    ProgressView("share.loading")
+                    Button("share.cancel") { finish(cancelled: true) }
                 }
-            } else if let message {
-                Text(message).multilineTextAlignment(.center)
-            } else if videos.count > 1 && selection == nil {
-                Text("share.choose").font(.title3.bold())
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 130))], spacing: 12) {
-                        ForEach(videos.indices, id: \.self) { index in
-                            Button {
-                                guard selection == nil else { return }
-                                selection = index
-                                task = Task { await save(videos[index]) }
-                            } label: {
-                                VideoTile(video: videos[index], importer: input.importer, number: index + 1)
-                            }
-                            .buttonStyle(.plain)
-                        }
+            case .opening(let id):
+                ProgressView("share.opening")
+                    .task(id: id) {
+                        try? await Task.sleep(for: .seconds(4))
+                        guard !Task.isCancelled else { return }
+                        handoff.resolve(id, opened: false)
                     }
+            case .manual:
+                ViewThatFits(in: .vertical) {
+                    fallback.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { fallback }
                 }
-            } else {
-                ProgressView("share.loading")
-            }
-            if !saved {
-                Button(message == nil ? LocalizedStringKey("share.cancel") : "share.close") {
-                    finish(cancelled: message == nil)
-                }
-                .buttonStyle(.bordered)
+                .task { await notifyIfAllowed() }
+                Button("share.done") { finish() }
+            case .finished:
+                EmptyView()
             }
         }
+        .multilineTextAlignment(.center)
+        .buttonStyle(.bordered)
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             guard task == nil else { return }
-            task = Task { await load() }
+            task = Task {
+                do {
+                    try await ShareInput().publish(context.inputItems as? [NSExtensionItem] ?? [])
+                    try Task.checkCancellation()
+                    launch()
+                } catch InstagramImportError.invalidMedia {
+                    message = "share.noVideos"
+                } catch {
+                    if !Task.isCancelled { message = "share.failed" }
+                }
+            }
         }
         .onDisappear { task?.cancel() }
     }
 
-    private var savedVideo: some View {
+    private var fallback: some View {
         VStack(spacing: 20) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.largeTitle)
-                .foregroundStyle(.green)
-                .accessibilityHidden(true)
-            if attemptedOpen {
-                Text("share.openManually")
-                Button("share.done") { finish(cancelled: false) }
-            } else {
-                Text("share.saved")
-                Button("share.open") {
-                    // Show the fallback even if the host never replies to the request.
-                    attemptedOpen = true
-                    Task {
-                        if await context.open(URL(string: "bantera://practice/video")!) {
-                            finish(cancelled: false)
-                        }
-                    }
-                }
-            }
+            Text("share.openManually")
+            Button("share.open") { launch() }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .tint(Color(red: 0.42, green: 0.31, blue: 0.90))
         }
-        .multilineTextAlignment(.center)
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
-        .tint(Color(red: 0.42, green: 0.31, blue: 0.90))
     }
 
-    private func finish(cancelled: Bool) {
-        guard !finished else { return }
-        finished = true
+    private func launch() {
+        guard let id = handoff.begin() else { return }
+        openApp { opened in
+            guard handoff == .opening(id) else { return }
+            handoff.resolve(id, opened: opened)
+            if opened { context.completeRequest(returningItems: nil, completionHandler: nil) }
+        }
+    }
+
+    private func finish(cancelled: Bool = false) {
+        guard handoff != .finished else { return }
+        handoff = .finished
         task?.cancel()
         if cancelled {
             context.cancelRequest(withError: CocoaError(.userCancelled))
@@ -193,32 +169,8 @@ private struct PracticeShareView: View {
         }
     }
 
-    private func load() async {
-        do {
-            videos = try await input.videos(in: context.inputItems as? [NSExtensionItem] ?? [])
-            try Task.checkCancellation()
-            if videos.isEmpty {
-                message = "share.noVideos"
-            } else if videos.count == 1 {
-                await save(videos[0])
-            }
-        } catch {
-            showError(error)
-        }
-    }
-
-    private func save(_ video: SharedVideo) async {
-        do {
-            try await input.publish(video)
-            try Task.checkCancellation()
-            saved = true
-            await notifyIfAllowed()
-        } catch {
-            showError(error)
-        }
-    }
-
     private func notifyIfAllowed() async {
+        guard !notified else { return }
         let center = UNUserNotificationCenter.current()
         let settings = await center.notificationSettings()
         guard !Task.isCancelled, settings.authorizationStatus == .authorized,
@@ -229,44 +181,7 @@ private struct PracticeShareView: View {
         let request = UNNotificationRequest(
             identifier: PracticeVideoInbox.notificationID, content: content, trigger: nil
         )
+        notified = true
         try? await center.add(request)
-    }
-
-    private func showError(_ error: Error) {
-        guard !Task.isCancelled else { return }
-        switch error {
-        case InstagramImportError.tooLarge:
-            message = "share.tooLarge"
-        case InstagramImportError.invalidMedia:
-            message = "share.noVideos"
-        default:
-            message = "share.failed"
-        }
-    }
-}
-
-private struct VideoTile: View {
-    let video: SharedVideo
-    let importer: InstagramVideoImporter
-    let number: Int
-    @State private var image: CGImage?
-
-    var body: some View {
-        ZStack {
-            Color.secondary.opacity(0.12)
-            if let image {
-                Image(decorative: image, scale: 1).resizable().scaledToFit()
-            } else {
-                Image(systemName: "film").font(.largeTitle)
-            }
-        }
-        .frame(height: 160)
-        .overlay(alignment: .bottomLeading) {
-            Label(String(number), systemImage: "play.fill")
-                .font(.caption.bold()).padding(8)
-                .background(.regularMaterial, in: Capsule()).padding(6)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .task { image = try? await video.thumbnail(using: importer) }
     }
 }
