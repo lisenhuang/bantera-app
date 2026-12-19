@@ -23,12 +23,16 @@ class VideoTranscriptCue {
   final int startMs;
   final int endMs;
   final String text;
+  final int? speakerId;
+  final int? turnId;
 
   const VideoTranscriptCue({
     required this.index,
     required this.startMs,
     required this.endMs,
     required this.text,
+    this.speakerId,
+    this.turnId,
   });
 
   factory VideoTranscriptCue.fromJson(Map<String, dynamic> json) {
@@ -37,6 +41,8 @@ class VideoTranscriptCue {
       startMs: (json['startMs'] as num?)?.toInt() ?? 0,
       endMs: (json['endMs'] as num?)?.toInt() ?? 0,
       text: json['text']?.toString() ?? '',
+      speakerId: _optionalInt(json['speakerId']),
+      turnId: _optionalInt(json['turnId']),
     );
   }
 
@@ -46,9 +52,23 @@ class VideoTranscriptCue {
       'startMs': startMs,
       'endMs': endMs,
       'text': text,
+      if (speakerId != null) 'speakerId': speakerId,
+      if (turnId != null) 'turnId': turnId,
     };
   }
+
+  Cue toCue(String id) => Cue(
+    id: id,
+    startTimeMs: startMs,
+    endTimeMs: endMs,
+    originalText: text,
+    translatedText: '',
+    speakerId: speakerId,
+    turnId: turnId,
+  );
 }
+
+int? _optionalInt(Object? value) => value is int ? value : null;
 
 class WordTiming {
   final String word;
@@ -155,6 +175,14 @@ class UploadedVideo {
     this.wordTiming,
   });
 
+  List<Cue> get practiceCues => [
+    for (final cue in transcriptCues) cue.toCue('$id-${cue.index}'),
+  ];
+
+  List<Cue> get practiceShortCues => [
+    for (final cue in transcriptShortCues) cue.toCue('$id-s${cue.index}'),
+  ];
+
   MediaItem toMediaItem({required User creator}) {
     return MediaItem(
       id: id,
@@ -167,28 +195,8 @@ class UploadedVideo {
       accent: transcriptLanguageCode,
       level: level,
       durationMs: durationMs,
-      cues: transcriptCues
-          .map(
-            (cue) => Cue(
-              id: '$id-${cue.index}',
-              startTimeMs: cue.startMs,
-              endTimeMs: cue.endMs,
-              originalText: cue.text,
-              translatedText: '',
-            ),
-          )
-          .toList(),
-      shortCues: transcriptShortCues
-          .map(
-            (cue) => Cue(
-              id: '$id-s${cue.index}',
-              startTimeMs: cue.startMs,
-              endTimeMs: cue.endMs,
-              originalText: cue.text,
-              translatedText: '',
-            ),
-          )
-          .toList(),
+      cues: practiceCues,
+      shortCues: practiceShortCues,
       hasBackendShortCues: transcriptShortCues.isNotEmpty,
       transcriptionSource: isAiGenerated ? 'AI Generated' : 'User Upload',
       isAudioOnly: videoWidth == null && videoHeight == null,
@@ -378,6 +386,8 @@ class Cue {
   final int endTimeMs;
   final String originalText;
   final String translatedText;
+  final int? speakerId;
+  final int? turnId;
   final bool isBookmarked;
   final List<String> notes;
 
@@ -387,6 +397,8 @@ class Cue {
     required this.endTimeMs,
     required this.originalText,
     required this.translatedText,
+    this.speakerId,
+    this.turnId,
     this.isBookmarked = false,
     this.notes = const [],
   });
@@ -398,6 +410,8 @@ class Cue {
       endTimeMs: (json['endTimeMs'] as num?)?.toInt() ?? 0,
       originalText: json['originalText']?.toString() ?? '',
       translatedText: json['translatedText']?.toString() ?? '',
+      speakerId: _optionalInt(json['speakerId']),
+      turnId: _optionalInt(json['turnId']),
       isBookmarked: json['isBookmarked'] as bool? ?? false,
       notes:
           (json['notes'] as List<dynamic>?)
@@ -413,6 +427,8 @@ class Cue {
     'endTimeMs': endTimeMs,
     'originalText': originalText,
     'translatedText': translatedText,
+    if (speakerId != null) 'speakerId': speakerId,
+    if (turnId != null) 'turnId': turnId,
     'isBookmarked': isBookmarked,
     'notes': notes,
   };

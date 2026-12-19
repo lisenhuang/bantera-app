@@ -579,28 +579,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       accent: video.transcriptLanguageCode,
       level: video.level,
       durationMs: video.durationMs,
-      cues: video.transcriptCues
-          .map(
-            (c) => Cue(
-              id: '${video.id}-${c.index}',
-              startTimeMs: c.startMs,
-              endTimeMs: c.endMs,
-              originalText: c.text,
-              translatedText: '',
-            ),
-          )
-          .toList(),
-      shortCues: video.transcriptShortCues
-          .map(
-            (c) => Cue(
-              id: '${video.id}-s${c.index}',
-              startTimeMs: c.startMs,
-              endTimeMs: c.endMs,
-              originalText: c.text,
-              translatedText: '',
-            ),
-          )
-          .toList(),
+      cues: video.practiceCues,
+      shortCues: video.practiceShortCues,
       hasBackendShortCues: video.transcriptShortCues.isNotEmpty,
       transcriptionSource: video.isAiGenerated ? 'AI Generated' : 'User Upload',
       isAudioOnly: video.videoWidth == null && video.videoHeight == null,

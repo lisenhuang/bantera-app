@@ -261,26 +261,8 @@ class _UploadedVideoDetailScreenState extends State<UploadedVideoDetailScreen> {
           ? _video.transcriptLanguageCode
           : _video.transcriptLanguage,
       durationMs: _video.durationMs,
-      cues: _video.transcriptCues.map((cue) {
-        return Cue(
-          id: '${_video.id}-${cue.index}',
-          startTimeMs: cue.startMs,
-          endTimeMs: cue.endMs,
-          originalText: cue.text,
-          translatedText: '',
-        );
-      }).toList(),
-      shortCues: _video.transcriptShortCues
-          .map(
-            (cue) => Cue(
-              id: '${_video.id}-s${cue.index}',
-              startTimeMs: cue.startMs,
-              endTimeMs: cue.endMs,
-              originalText: cue.text,
-              translatedText: '',
-            ),
-          )
-          .toList(),
+      cues: _video.practiceCues,
+      shortCues: _video.practiceShortCues,
       hasBackendShortCues: _video.transcriptShortCues.isNotEmpty,
       transcriptionSource: _video.isAiGenerated
           ? 'AI Generated'
