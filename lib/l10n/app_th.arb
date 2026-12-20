@@ -861,7 +861,7 @@
   "rolePlayPartnerTurn": "ตา Bantera พูด",
   "rolePlayProgress": "ประโยคที่ {cue} จาก {total}",
   "rolePlayMatch": "ตรงกัน {percent}%",
-  "rolePlayMatchGoal": "อ่านให้จบประโยคและให้ตรงอย่างน้อย {percent}%",
+  "rolePlayMatchGoal": "เมื่อตรงกันอย่างน้อย {percent}% ระบบจะไปยังบทพูดถัดไปโดยอัตโนมัติ",
   "rolePlaySkip": "ข้าม",
   "rolePlaySkipped": "ข้ามแล้ว",
   "rolePlayListening": "เปิดไมค์แล้ว · พูดได้เลย",

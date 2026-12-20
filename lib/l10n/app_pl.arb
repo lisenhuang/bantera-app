@@ -861,7 +861,7 @@
   "rolePlayPartnerTurn": "Kolej Bantery",
   "rolePlayProgress": "Kwestia {cue} z {total}",
   "rolePlayMatch": "{percent}% zgodności",
-  "rolePlayMatchGoal": "Przeczytaj całą kwestię z dopasowaniem co najmniej {percent}%.",
+  "rolePlayMatchGoal": "Przy zgodności co najmniej {percent}% automatycznie przejdziesz dalej.",
   "rolePlaySkip": "Pomiń",
   "rolePlaySkipped": "Pominięto",
   "rolePlayListening": "Mikrofon włączony · Mów teraz",

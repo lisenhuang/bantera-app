@@ -315,7 +315,9 @@ class PracticeAnswerMatcher {
         .replaceAll("'", '')
         .replaceAll(RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true), ' ')
         .trim();
-    if (locale.toLowerCase().startsWith('en')) text = _englishNumbers(text);
+    if (locale.toLowerCase().startsWith('en')) {
+      text = normaliseEnglishNumbers(text);
+    }
     if (_compact(locale)) text = text.replaceAll(' ', '');
     // Cantonese ASR uses either character for this affirmative reply particle.
     // Keep the equivalence scoped to the opening 得啊/得呀, not all 啊/呀.
@@ -326,7 +328,8 @@ class PracticeAnswerMatcher {
     return text;
   }
 
-  static String _englishNumbers(String text) {
+  /// Fold English number words in an already lowercased, tokenized phrase.
+  static String normaliseEnglishNumbers(String text) {
     const units = [
       'zero',
       'one',

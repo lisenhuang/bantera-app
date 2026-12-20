@@ -10,21 +10,114 @@ import 'practice_role_play.dart';
 typedef RoleWord = ({int start, int end, List<String> units});
 typedef TimedRange = ({int startMs, int endMs, int start, int end});
 
-enum _Ending { incomplete, exact, substitution }
-
-/// A score describes the words that turned green. Finishing also requires
-/// evidence of reading through the line in the current pass.
+/// The displayed score determines whether a turn passes. Recognizing the
+/// ending only shortens the wait for a speaker who may still be reading.
 class RolePlayReading {
-  const RolePlayReading._(this.matches, this.percent, this._ending);
+  const RolePlayReading._(this.matches, this.percent, this.hasClearEnding);
 
   final Set<int> matches;
   final int percent;
-  final _Ending _ending;
+  final bool hasClearEnding;
 
-  bool canAdvance({required bool finalResult}) =>
-      percent >= rolePlayPassPercent &&
-      (_ending == _Ending.exact ||
-          (finalResult && _ending == _Ending.substitution));
+  bool get canAdvance => percent >= rolePlayPassPercent;
+}
+
+/// One live recognition request. A recognizer can start reporting only the
+/// newest phrase after a pause, without ever finalizing the preceding phrase.
+/// Keep the actual speech before that boundary and revise the live tail.
+class RolePlayTranscript {
+  RolePlayTranscript(this.script, this.history);
+
+  final RolePlayWords script;
+  final List<String> history;
+  RolePlayWords? _spoken;
+  int _liveStart = 0;
+  RolePlayReading? _reading;
+
+  String get text => _spoken?.text ?? '';
+  List<String> get tokens => _spoken?._units ?? const [];
+
+  RolePlayReading update(String report, {bool isFinal = false}) {
+    final next = RolePlayWords(report, script.language);
+    final previous = _spoken;
+    if (next.words.isEmpty && _reading != null) return _reading!;
+    final keep = previous == null ? 0 : _keepBefore(previous, next, isFinal);
+    if (keep == null) return _reading!;
+    _liveStart = keep;
+    if (_liveStart == 0) {
+      _spoken = next;
+    } else {
+      final end = previous!.words[_liveStart - 1].end;
+      _spoken = RolePlayWords(
+        '${previous.text.substring(0, end)} $report',
+        script.language,
+      );
+    }
+    return _reading = script.read([...history, ...tokens]);
+  }
+
+  int? _keepBefore(RolePlayWords old, RolePlayWords next, bool isFinal) {
+    final before = old.words;
+    final after = next.words;
+    final matches = _reading!.matches;
+    if (before.isEmpty || after.isEmpty || matches.isEmpty) return 0;
+
+    bool same(int i, int j) =>
+        before[i].units.join(' ') == after[j].units.join(' ');
+    bool sameOpening(int i) =>
+        same(i, 0) &&
+        (i + 1 == before.length || after.length > 1 && same(i + 1, 1));
+
+    // A full transcript can return after several short updates. Do not
+    // splice the start of a new reading onto an abandoned pass.
+    final opening = script._openingLength;
+    if (sameOpening(0) ||
+        (opening != null &&
+            next._units.length >= opening &&
+            script._startsWithOpening(next._units, 0, opening))) {
+      return 0;
+    }
+    if (sameOpening(_liveStart)) return _liveStart;
+
+    // A rolling window may repeat the previous few words. Replace that
+    // overlap, including its spelling/punctuation, instead of scoring it twice.
+    var repeatedPartial = false;
+    for (var i = 1; i < before.length; i++) {
+      var j = i;
+      while (j < before.length && j - i < after.length && same(j, j - i)) {
+        j++;
+      }
+      if (j == before.length) return i;
+      if (j - i == after.length) repeatedPartial = true;
+    }
+
+    // A hesitation or an unfinished sound can be the first update after
+    // silence. Keep the preceding phrase, but let the next report replace
+    // that tentative sound. Never infer any missing words from the script.
+    final live = before.skip(_liveStart).expand((word) => word.units);
+    if (!live.any(script._vocabulary.contains)) return _liveStart;
+    final through = matches.reduce(math.max);
+    final first = next._units.firstWhere(
+      script._vocabulary.contains,
+      orElse: () => '',
+    );
+    if (first.isEmpty &&
+        (after.length < before.length ||
+            next._units.every(RolePlayWords._hesitation.hasMatch))) {
+      return before.length;
+    }
+    final remaining = script.words.skip(through + 1);
+    if (remaining.any((word) => word.units.contains(first))) {
+      return before.length;
+    }
+    // A new window can first replay just part of a phrase already heard.
+    // Wait for more context on an unfinished line. A final correction wins.
+    if (repeatedPartial && !isFinal && !_reading!.hasClearEnding) {
+      return null;
+    }
+    // Earlier positions are revisions of the live tail, not a continuation.
+    return _liveStart;
+  }
 }
 
 /// Offsets refer to the original script, never the recognizer's spelling.
@@ -68,8 +161,10 @@ class RolePlayWords {
 
   void _add(String word, int start) {
     final normalized = word.replaceAll('ʼ', "'");
+    final english = language.toLowerCase().startsWith('en');
+    final key = _key(normalized);
     final units =
-        language.toLowerCase().startsWith('en') &&
+        english &&
             (normalized.contains(RegExp("['’]")) ||
                 normalized.toLowerCase() == 'cannot')
         ? PracticeAnswerMatcher.normalisedUnits(
@@ -77,7 +172,7 @@ class RolePlayWords {
             language,
             stripEnglishFillers: false,
           )
-        : [_key(normalized)];
+        : [english ? PracticeAnswerMatcher.normaliseEnglishNumbers(key) : key];
     if (units.isNotEmpty && units.first.isNotEmpty) {
       words.add((start: start, end: start + word.length, units: units));
     }
@@ -158,7 +253,7 @@ class RolePlayWords {
 
   RolePlayReading read(List<String> heard) {
     if (words.isEmpty || heard.isEmpty) {
-      return const RolePlayReading._({}, 0, _Ending.incomplete);
+      return const RolePlayReading._({}, 0, false);
     }
     final offset = _currentStart(heard);
     final width = heard.length - offset + 1;
@@ -205,14 +300,14 @@ class RolePlayWords {
     return RolePlayReading._(
       found,
       percent(found),
-      _ending(heard, offset, anchors.reversed),
+      _hasClearEnding(heard, offset, anchors.reversed),
     );
   }
 
   // Speech recognition can omit an isolated word entirely. A match on
   // each side establishes progress past it, but it earns no score. Never
   // infer the opening, the ending or a skipped phrase this way.
-  _Ending _ending(
+  bool _hasClearEnding(
     List<String> heard,
     int offset,
     Iterable<({int index, int start, int end})> anchors,
@@ -239,7 +334,7 @@ class RolePlayWords {
       // Don't splice an abandoned first half onto a later ending across
       // a stretch of unrelated speech longer than the error allowance.
       if (next > 0 && unrelated > math.max(2, maxErrors)) {
-        return _Ending.incomplete;
+        return false;
       }
       next = anchor.index + 1;
       cursor = anchor.end;
@@ -248,26 +343,15 @@ class RolePlayWords {
       // The alignment prefers earlier copies. Repeating the last word or
       // phrase still ends the line, but starting a different phrase does not.
       final extra = heard.length - cursor;
-      if (extra > _units.length) return _Ending.incomplete;
+      if (extra > _units.length) return false;
       for (var i = 1; i <= extra; i++) {
         if (heard[heard.length - i] != _units[_units.length - i]) {
-          return _Ending.incomplete;
+          return false;
         }
       }
-      return _Ending.exact;
+      return true;
     }
-
-    // A misrecognized last word is plausible only after the penultimate
-    // anchor and a finalized, new word. Never treat silence, a repetition,
-    // or the start of another read as that word.
-    if (next > 0 &&
-        next == words.length - 1 &&
-        cursor + 1 == heard.length &&
-        !_hesitation.hasMatch(heard.last) &&
-        !_vocabulary.contains(heard.last)) {
-      return _Ending.substitution;
-    }
-    return _Ending.incomplete;
+    return false;
   }
 
   int percent(Set<int> found) =>

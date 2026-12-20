@@ -2886,7 +2886,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'อ่านให้จบประโยคและให้ตรงอย่างน้อย $percent%';
+    return 'เมื่อตรงกันอย่างน้อย $percent% ระบบจะไปยังบทพูดถัดไปโดยอัตโนมัติ';
   }
 
   @override

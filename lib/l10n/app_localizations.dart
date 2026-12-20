@@ -5243,7 +5243,7 @@ abstract class AppLocalizations {
   /// No description provided for @rolePlayMatchGoal.
   ///
   /// In en, this message translates to:
-  /// **'Read the whole line and match at least {percent}%.'**
+  /// **'Match at least {percent}% to advance automatically.'**
   String rolePlayMatchGoal(int percent);
 
   /// No description provided for @rolePlaySkip.

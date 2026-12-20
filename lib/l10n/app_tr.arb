@@ -861,7 +861,7 @@
   "rolePlayPartnerTurn": "Sıra Bantera’da",
   "rolePlayProgress": "Replik {cue} / {total}",
   "rolePlayMatch": "%{percent} eşleşme",
-  "rolePlayMatchGoal": "Repliğin tamamını en az %{percent} eşleşmeyle oku.",
+  "rolePlayMatchGoal": "En az %{percent} eşleşme sağladığında otomatik olarak sonraki repliğe geçersin.",
   "rolePlaySkip": "Atla",
   "rolePlaySkipped": "Atlandı",
   "rolePlayListening": "Mikrofon açık · Şimdi konuşun",

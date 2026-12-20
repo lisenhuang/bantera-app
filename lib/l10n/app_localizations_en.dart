@@ -2978,7 +2978,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Read the whole line and match at least $percent%.';
+    return 'Match at least $percent% to advance automatically.';
   }
 
   @override

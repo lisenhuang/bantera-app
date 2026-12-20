@@ -595,7 +595,7 @@ void main() {
     expect(audio.activity.spoken, 0);
   });
 
-  testWidgets('needs both a whole reading and at least seven out of ten', (
+  testWidgets('new speech can revise a passing score before the handoff', (
     tester,
   ) async {
     final audio = _DialogueAudio();
@@ -630,10 +630,189 @@ void main() {
     expect(audio.activity.spoken, 10);
   });
 
-  const prefix = 'They found a whole suit of armour near the old clay';
-  const line = '$prefix figures in China.';
+  const answer =
+      'I did, and 60 is far more than I was expecting.\n'
+      "I imagined a few strings of fairy lights, not a whole evening's worth of things to look at.";
+  const heardAnswer =
+      'and sixty is far more than I was expecting I a few of fairy lights '
+      'not a whole worth of things to';
 
-  testWidgets('line 3 stays live through a long pause after clay', (
+  for (final isFinal in [false, true]) {
+    testWidgets(
+      'line 2 hands off once at 75% without "look at" (final $isFinal)',
+      (tester) async {
+        final audio = _DialogueAudio();
+        await tester.pumpWidget(
+          _app(
+            _screen(
+              audio,
+              lines: const ['Hello.', answer, 'That was my assumption too.'],
+            ),
+          ),
+        );
+        await _tap(tester, _l10n.rolePlaySecondRole);
+        await _tap(tester, _l10n.rolePlayStart);
+        audio.lineEndings.single.complete();
+        await tester.pumpAndSettle();
+        final report = audio.sessions.single;
+        report(heardAnswer, false);
+        await tester.pump(const Duration(milliseconds: 800));
+        expect(find.text(_l10n.rolePlayMatch(75)), findsOneWidget);
+        expect(audio.playedCues, hasLength(1));
+        report('$heardAnswer.', isFinal);
+        await tester.pump(
+          isFinal ? Duration.zero : const Duration(milliseconds: 1100),
+        );
+        expect(audio.playedCues.map((cue) => cue.id), ['0', '2']);
+        report(heardAnswer, true);
+        await tester.pump(const Duration(seconds: 3));
+        expect(audio.playedCues, hasLength(2));
+        expect(audio.activity.spoken, 22);
+      },
+    );
+  }
+
+  testWidgets('exactly 70% advances after a pause, 60% keeps listening', (
+    tester,
+  ) async {
+    final audio = _DialogueAudio();
+    const line = 'A small yellow bird flew over my house this morning.';
+    await tester.pumpWidget(_app(_screen(audio, lines: const [line, 'Yes.'])));
+    await _tap(tester, _l10n.rolePlayStart);
+    audio.sessions.single('A small yellow bird flew over', false);
+    await tester.pump(const Duration(seconds: 3));
+    expect(audio.playedCues, isEmpty);
+    audio.sessions.single('A small yellow bird flew over my', false);
+    await tester.pump(const Duration(seconds: 2));
+    expect(audio.playedCues.single.id, '1');
+    expect(audio.activity.spoken, 7);
+  });
+
+  const prefix = 'They found a whole suit of armour near the';
+  const line = '$prefix old clay figures in China.';
+
+  testWidgets(
+    '78% advances after a pause and keeps listening while speech changes',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(
+        _app(_screen(audio, lines: const [line, 'Yes.'])),
+      );
+      await _tap(tester, _l10n.rolePlayStart);
+      final report = audio.sessions.single;
+      report('$prefix old', false);
+      await tester.pump(const Duration(milliseconds: 1400));
+      report('$prefix old clay', false);
+      await tester.pump(const Duration(milliseconds: 1400));
+      expect(find.text(_l10n.rolePlayMatch(78)), findsOneWidget);
+      expect(audio.playedCues, isEmpty);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(audio.playedCues.single.id, '1');
+      expect(audio.activity.spoken, 11);
+    },
+  );
+
+  testWidgets('pause cancels a pending handoff and resume restores it', (
+    tester,
+  ) async {
+    final audio = _DialogueAudio();
+    await tester.pumpWidget(_app(_screen(audio, lines: const [line, 'Yes.'])));
+    await _tap(tester, _l10n.rolePlayStart);
+    audio.sessions.single('$prefix old clay', false);
+    await tester.pump();
+    await tester.tap(find.byTooltip(_l10n.rolePlayPause));
+    await tester.pump(const Duration(seconds: 4));
+    expect(audio.playedCues, isEmpty);
+    await _tap(tester, _l10n.continueLabel);
+    expect(find.text(_l10n.rolePlayMatch(78)), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(audio.playedCues.single.id, '1');
+    expect(audio.activity.spoken, 11);
+  });
+
+  const hastings =
+      'Have you seen the lakeside light display in Hastings has opened?';
+  const scenes = 'Apparently there are 60 illuminated scenes';
+  const walkway = 'along the walkway and it runs right through to';
+  const display = '$hastings\n$scenes $walkway 9 January.';
+
+  testWidgets(
+    'slow reading keeps earlier highlights when iOS sends only the next phrase',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(
+        _app(_screen(audio, lines: const [display, 'Yes.'])),
+      );
+      await _tap(tester, _l10n.rolePlayStart);
+      final report = audio.sessions.single;
+      report('$hastings $scenes', false);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text(_l10n.rolePlayMatch(60)), findsOneWidget);
+      report('along', false);
+      await tester.pump();
+      report('along the walkway', false);
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(find.text(_l10n.rolePlayMatch(71)), findsOneWidget);
+      report('$walkway fine January', false);
+      await tester.pump();
+      // Ten exact words in the last phrase alone used to replace the first 17.
+      expect(find.text(_l10n.rolePlayMatch(96)), findsOneWidget);
+      final rich =
+          tester.widget<Text>(find.text(display)).textSpan! as TextSpan;
+      final highlighted = rich.children!
+          .whereType<TextSpan>()
+          .where((s) => s.style?.decoration == TextDecoration.underline)
+          .map((s) => s.text);
+      expect(highlighted, hasLength(27));
+      expect(
+        highlighted,
+        containsAllInOrder(['Have', 'Hastings', 'scenes', 'along', 'January']),
+      );
+      expect(highlighted, isNot(contains('9')));
+      expect(audio.playedCues, isEmpty);
+      report('$walkway nine January', false);
+      await tester.pump();
+      expect(find.text(_l10n.rolePlayMatch(100)), findsOneWidget);
+      report('$walkway nine January', true);
+      await tester.pumpAndSettle();
+      expect(audio.playedCues.single.id, '1');
+      expect(audio.activity.spoken, 28);
+    },
+  );
+
+  testWidgets(
+    'overlapping and cumulative reports do not count speech twice across pauses',
+    (tester) async {
+      final audio = _DialogueAudio();
+      await tester.pumpWidget(
+        _app(_screen(audio, lines: const [display, 'Yes.'])),
+      );
+      await _tap(tester, _l10n.rolePlayStart);
+      final report = audio.sessions.single;
+      report(hastings, false);
+      await tester.pump(const Duration(seconds: 2));
+      report('has opened $scenes', false);
+      await tester.pump();
+      expect(find.text(_l10n.rolePlayMatch(60)), findsOneWidget);
+      report('$hastings $scenes', false);
+      report('illuminated scenes along the', true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(_l10n.rolePlayMatch(67)), findsOneWidget);
+      expect(audio.activity.spoken, 19);
+      expect(audio.playedCues, isEmpty);
+      expect(audio.sessions, hasLength(2));
+      audio.sessions.last(
+        'walkway and it runs right through to 9 January',
+        true,
+      );
+      await tester.pumpAndSettle();
+      expect(audio.playedCues.single.id, '1');
+      expect(audio.activity.spoken, 28);
+    },
+  );
+
+  testWidgets('line 3 stays live through a long pause below 70%', (
     tester,
   ) async {
     final audio = _DialogueAudio();
@@ -653,18 +832,18 @@ void main() {
     final first = audio.sessions.last;
     first(prefix, false);
     await tester.pump(const Duration(seconds: 4));
-    expect(find.text(_l10n.rolePlayMatch(78)), findsOneWidget);
+    expect(find.text(_l10n.rolePlayMatch(64)), findsOneWidget);
     expect(find.text(_l10n.rolePlayProgress(3, 4)), findsOneWidget);
     expect(audio.playedCues, hasLength(1));
     first(prefix, true);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(audio.sessions, hasLength(3));
-    expect(find.text(_l10n.rolePlayMatch(78)), findsOneWidget);
+    expect(find.text(_l10n.rolePlayMatch(64)), findsOneWidget);
     first(line, true);
     await tester.pump();
     expect(audio.playedCues, hasLength(1));
-    audio.sessions.last('figures in China', true);
+    audio.sessions.last('old clay figures in China', true);
     await tester.pumpAndSettle();
     expect(audio.playedCues.map((p) => p.id), ['1', '3']);
     expect(audio.activity.spoken, 15);
@@ -699,7 +878,7 @@ void main() {
     },
   );
 
-  testWidgets('pause, silent end and retry retain an unfinished 78 percent', (
+  testWidgets('pause, silent end and retry retain an unfinished 64 percent', (
     tester,
   ) async {
     final audio = _DialogueAudio();
@@ -710,13 +889,13 @@ void main() {
     await tester.tap(find.byTooltip(_l10n.rolePlayPause));
     await tester.pumpAndSettle();
     await _tap(tester, _l10n.continueLabel);
-    expect(find.text(_l10n.rolePlayMatch(78)), findsOneWidget);
+    expect(find.text(_l10n.rolePlayMatch(64)), findsOneWidget);
     audio.ends.last(null);
     await tester.pumpAndSettle();
     expect(find.text(_l10n.rolePlayTryAgain), findsOneWidget);
     await _tap(tester, _l10n.rolePlayTryAgain);
-    expect(find.text(_l10n.rolePlayMatch(78)), findsOneWidget);
-    audio.sessions.last('figures in China', true);
+    expect(find.text(_l10n.rolePlayMatch(64)), findsOneWidget);
+    audio.sessions.last('old clay figures in China', true);
     await tester.pumpAndSettle();
     expect(audio.activity.spoken, 14);
     expect(audio.playedCues.single.id, '1');
@@ -1011,7 +1190,7 @@ void main() {
         if (turn % 2 == role) {
           if (end - index > 1) {
             audio.sessions.last(lines[index], false);
-            await tester.pump(const Duration(seconds: 2));
+            await tester.pump(const Duration(milliseconds: 1500));
             expect(
               find.text(_l10n.rolePlayProgress(turn + 1, 10)),
               findsOneWidget,
@@ -1081,7 +1260,7 @@ void main() {
   );
 
   testWidgets(
-    'shows the whole dialogue, marks exact words and waits for the ending',
+    'shows the whole dialogue, marks exact words and waits during revisions',
     (tester) async {
       final audio = _DialogueAudio();
       const lines = [

@@ -896,7 +896,7 @@
   "rolePlayPartnerTurn": "轮到 Bantera 了",
   "rolePlayProgress": "第 {cue} 句，共 {total} 句",
   "rolePlayMatch": "匹配度 {percent}%",
-  "rolePlayMatchGoal": "读完整句台词，匹配度至少达到 {percent}%。",
+  "rolePlayMatchGoal": "匹配度达到 {percent}% 后，将自动进入下一句。",
   "rolePlaySkip": "跳过",
   "rolePlaySkipped": "已跳过",
   "rolePlayListening": "麦克风已开启，请开始说话",

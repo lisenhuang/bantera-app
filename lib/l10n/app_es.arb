@@ -861,7 +861,7 @@
   "rolePlayPartnerTurn": "Turno de Bantera",
   "rolePlayProgress": "Frase {cue} de {total}",
   "rolePlayMatch": "{percent} % de coincidencia",
-  "rolePlayMatchGoal": "Lee toda la frase con al menos un {percent} % de coincidencia.",
+  "rolePlayMatchGoal": "Con al menos un {percent} % de coincidencia, avanzarás automáticamente.",
   "rolePlaySkip": "Saltar",
   "rolePlaySkipped": "Omitida",
   "rolePlayListening": "Micrófono activo · Habla ahora",

@@ -896,7 +896,7 @@
   "rolePlayPartnerTurn": "Banteraの番",
   "rolePlayProgress": "セリフ {cue} / {total}",
   "rolePlayMatch": "一致率 {percent}%",
-  "rolePlayMatchGoal": "セリフを最後まで読み、一致率{percent}%以上を目指しましょう。",
+  "rolePlayMatchGoal": "一致率が{percent}%以上になると、自動で次に進みます。",
   "rolePlaySkip": "スキップ",
   "rolePlaySkipped": "スキップ済み",
   "rolePlayListening": "マイクがオンです。話してください",

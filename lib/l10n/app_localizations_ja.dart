@@ -2775,7 +2775,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'セリフを最後まで読み、一致率$percent%以上を目指しましょう。';
+    return '一致率が$percent%以上になると、自動で次に進みます。';
   }
 
   @override

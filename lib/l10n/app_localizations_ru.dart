@@ -2987,7 +2987,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Прочитайте всю реплику с совпадением не менее $percent%.';
+    return 'При совпадении от $percent% диалог продолжится автоматически.';
   }
 
   @override

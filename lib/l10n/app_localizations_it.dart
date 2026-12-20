@@ -2988,7 +2988,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Leggi l’intera battuta con almeno il $percent% di corrispondenza.';
+    return 'Con almeno il $percent% di corrispondenza, passerai automaticamente alla battuta successiva.';
   }
 
   @override

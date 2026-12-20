@@ -2762,7 +2762,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return '读完整句台词，匹配度至少达到 $percent%。';
+    return '匹配度达到 $percent% 后，将自动进入下一句。';
   }
 
   @override
@@ -5568,7 +5568,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return '讀完整句台詞，匹配度至少達到 $percent%。';
+    return '符合度達到 $percent% 後，會自動進入下一句。';
   }
 
   @override

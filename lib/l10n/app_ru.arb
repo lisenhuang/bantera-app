@@ -861,7 +861,7 @@
   "rolePlayPartnerTurn": "Очередь Bantera",
   "rolePlayProgress": "Реплика {cue} из {total}",
   "rolePlayMatch": "Совпадение: {percent}%",
-  "rolePlayMatchGoal": "Прочитайте всю реплику с совпадением не менее {percent}%.",
+  "rolePlayMatchGoal": "При совпадении от {percent}% диалог продолжится автоматически.",
   "rolePlaySkip": "Пропустить",
   "rolePlaySkipped": "Пропущено",
   "rolePlayListening": "Микрофон включён · Говорите",

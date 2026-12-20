@@ -84,7 +84,8 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
   String _transcript = '';
   List<String> _history = [];
   List<String> _partial = [];
-  int _match = 0;
+  RolePlayReading? _reading;
+  int get _match => _reading?.percent ?? 0;
   VoidCallback? _releaseGoal;
   RolePlayTranslation? _translation;
   RolePlayDraft? _draft;
@@ -380,8 +381,8 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
     );
   }
 
-  // Recognition updates replace the previous hypothesis. Commit the latest
-  // transcript just once per microphone session, never the expected script.
+  // Count the combined transcript once per microphone session. Overlapping
+  // reports and corrections of the live phrase must not count as extra words.
   void _commitSpeech() {
     _record(spoken: activityWordCount(_transcript));
     _transcript = '';
@@ -605,7 +606,7 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
         _history = [];
         _partial = [];
         _matches.remove(index);
-        _match = 0;
+        _reading = null;
       }
       _recognitionFailed = false;
       _phase = paused
@@ -643,17 +644,31 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
       return;
     }
 
-    RolePlayReading? reading;
-    void finish({bool failed = false, bool finalResult = false}) {
+    final speech = RolePlayTranscript(_script, _history);
+    void finish({bool failed = false}) {
       if (!_isCurrent(attempt)) return;
       unawaited(
         _finishSpeech(
           attempt,
           failed: failed,
-          complete:
-              _partial.isNotEmpty &&
-              (reading?.canAdvance(finalResult: finalResult) ?? false),
+          complete: _reading?.canAdvance ?? false,
         ),
+      );
+    }
+
+    void scheduleHandoff() {
+      final reading = _reading;
+      if (_phase != _Phase.listening ||
+          reading == null ||
+          !reading.canAdvance ||
+          _settle?.isActive == true) {
+        return;
+      }
+      // Give slow readers more time while the last words are still coming
+      // in. New speech resets this timer and a final result ends the wait.
+      _settle = Timer(
+        Duration(milliseconds: reading.hasClearEnding ? 900 : 1800),
+        finish,
       );
     }
 
@@ -667,35 +682,31 @@ class _PracticeRolePlayScreenState extends State<PracticeRolePlayScreen> {
           setState(
             () => _phase = active ? _Phase.listening : _Phase.processingSpeech,
           );
+          if (active) scheduleHandoff();
         },
         onResult: (transcript, isFinal) {
           if (!_isCurrent(attempt)) return;
-          final tokens = _script.heard(transcript);
+          final result = speech.update(transcript, isFinal: isFinal);
           // A duplicate partial (including punctuation-only changes) must
           // not keep postponing a handoff that is already settling.
           if (!isFinal &&
               _settle?.isActive == true &&
-              listEquals(tokens, _partial)) {
+              listEquals(speech.tokens, _partial)) {
             return;
           }
           _settle?.cancel();
-          // Each partial replaces its predecessor. Only completed microphone
-          // sessions contribute to history when a speaker pauses mid-turn.
-          _transcript = transcript;
-          _partial = tokens;
-          final result = _script.read([..._history, ..._partial]);
-          reading = result;
+          _transcript = speech.text;
+          _partial = speech.tokens;
           final found = result.matches;
           setState(() {
             _matches[index] = found;
-            _match = result.percent;
+            _reading = result;
           });
           if (found.isNotEmpty) _followWord(_script.words[found.first].start);
           if (isFinal) {
-            finish(finalResult: true);
-          } else if (_phase == _Phase.listening &&
-              result.canAdvance(finalResult: false)) {
-            _settle = Timer(const Duration(milliseconds: 900), finish);
+            finish();
+          } else {
+            scheduleHandoff();
           }
         },
         onEnd: (error) => finish(failed: error != null),

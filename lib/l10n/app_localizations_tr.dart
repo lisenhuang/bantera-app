@@ -2911,7 +2911,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Repliğin tamamını en az %$percent eşleşmeyle oku.';
+    return 'En az %$percent eşleşme sağladığında otomatik olarak sonraki repliğe geçersin.';
   }
 
   @override

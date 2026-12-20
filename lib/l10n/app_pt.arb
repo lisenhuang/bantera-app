@@ -861,7 +861,7 @@
   "rolePlayPartnerTurn": "Vez do Bantera",
   "rolePlayProgress": "Fala {cue} de {total}",
   "rolePlayMatch": "{percent}% de correspondência",
-  "rolePlayMatchGoal": "Leia a fala inteira com pelo menos {percent}% de correspondência.",
+  "rolePlayMatchGoal": "Com pelo menos {percent}% de correspondência, você avança automaticamente.",
   "rolePlaySkip": "Pular",
   "rolePlaySkipped": "Pulado",
   "rolePlayListening": "Microfone ligado · Fale agora",

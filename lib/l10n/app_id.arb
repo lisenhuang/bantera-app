@@ -861,7 +861,7 @@
   "rolePlayPartnerTurn": "Giliran Bantera",
   "rolePlayProgress": "Kalimat {cue} dari {total}",
   "rolePlayMatch": "{percent}% cocok",
-  "rolePlayMatchGoal": "Baca seluruh kalimat dengan kecocokan minimal {percent}%.",
+  "rolePlayMatchGoal": "Jika kecocokan mencapai {percent}% atau lebih, dialog otomatis berlanjut.",
   "rolePlaySkip": "Lewati",
   "rolePlaySkipped": "Dilewati",
   "rolePlayListening": "Mikrofon aktif · Silakan bicara",

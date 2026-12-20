@@ -2994,7 +2994,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Lis toute la réplique avec au moins $percent % de correspondance.';
+    return 'À partir de $percent % de correspondance, tu passes automatiquement à la suite.';
   }
 
   @override

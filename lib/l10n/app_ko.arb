@@ -896,7 +896,7 @@
   "rolePlayPartnerTurn": "Bantera 차례",
   "rolePlayProgress": "대사 {cue}/{total}",
   "rolePlayMatch": "{percent}% 일치",
-  "rolePlayMatchGoal": "대사를 끝까지 읽고 {percent}% 이상 일치시켜 주세요.",
+  "rolePlayMatchGoal": "일치율이 {percent}% 이상이면 자동으로 다음 대사로 넘어가요.",
   "rolePlaySkip": "건너뛰기",
   "rolePlaySkipped": "건너뜀",
   "rolePlayListening": "마이크 켜짐 · 지금 말하세요",

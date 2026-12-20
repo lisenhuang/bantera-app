@@ -861,7 +861,7 @@
   "rolePlayPartnerTurn": "Đến lượt Bantera",
   "rolePlayProgress": "Câu thoại {cue}/{total}",
   "rolePlayMatch": "Khớp {percent}%",
-  "rolePlayMatchGoal": "Đọc hết câu thoại và khớp ít nhất {percent}%.",
+  "rolePlayMatchGoal": "Khi mức độ khớp đạt từ {percent}% trở lên, bạn sẽ tự động chuyển sang câu tiếp theo.",
   "rolePlaySkip": "Bỏ qua",
   "rolePlaySkipped": "Đã bỏ qua",
   "rolePlayListening": "Micrô đang bật · Hãy nói ngay",

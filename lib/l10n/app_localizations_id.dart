@@ -2915,7 +2915,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Baca seluruh kalimat dengan kecocokan minimal $percent%.';
+    return 'Jika kecocokan mencapai $percent% atau lebih, dialog otomatis berlanjut.';
   }
 
   @override

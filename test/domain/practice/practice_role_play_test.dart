@@ -52,6 +52,101 @@ int rolePlayMatchPercent(String transcript, String target, String locale) {
 }
 
 void main() {
+  group('speech results within one microphone session', () {
+    RolePlayTranscript live(String text, [String locale = 'en-NZ']) =>
+        RolePlayTranscript(RolePlayWords(text, locale), const []);
+
+    test('a hesitation does not erase a phrase or add credit', () {
+      final speech = live('We saw 60 lights on 9 January.');
+      expect(speech.update('We saw sixty lights').percent, 57);
+      expect(speech.update('...').percent, 57);
+      expect(speech.update('um').percent, 57);
+      expect(speech.update('on').percent, 71);
+      expect(speech.update('on eight January').matches, isNot(contains(5)));
+      expect(speech.update('on nine January').percent, 100);
+      expect(speech.text, 'We saw sixty lights on nine January');
+    });
+
+    test(
+      'even a single word survives hesitations and a microphone restart',
+      () {
+        final script = RolePlayWords('Have you seen the lights?', 'en-NZ');
+        for (final history in [
+          <String>[],
+          ['have', 'you'],
+        ]) {
+          final speech = RolePlayTranscript(script, history);
+          final words = ['Have', 'you', 'seen', 'the', 'lights'];
+          for (var i = history.length; i < words.length - 1; i++) {
+            final heard = speech.update(words[i]);
+            expect(heard.matches, hasLength(i + 1));
+            final pause = speech.update('um');
+            expect(pause.matches, heard.matches);
+            expect(pause.hasClearEnding, isFalse);
+            expect(pause.canAdvance, i >= 3);
+          }
+          expect(speech.update('lights', isFinal: true).percent, 100);
+          expect(speech.text, words.skip(history.length).join(' '));
+        }
+      },
+    );
+
+    test('missing words stay uncredited and restarting clears the score', () {
+      final speech = live('We saw the lake and all the lights in town.');
+      speech.update('We saw the lake and all the');
+      final skipped = speech.update('town');
+      expect(skipped.matches, isNot(contains(7)));
+      expect(skipped.percent, 80);
+      expect(skipped.hasClearEnding, isFalse);
+      expect(skipped.canAdvance, isTrue);
+      expect(speech.update('We saw').matches, {0, 1});
+      expect(speech.update('in town').canAdvance, isFalse);
+    });
+
+    test('a rolling partial can rebuild its overlap one word at a time', () {
+      final speech = live('Have you seen the display in Hastings this year?');
+      speech.update('Have you seen the display in Hastings');
+      for (final partial in ['display', 'display in', 'display in Hastings']) {
+        expect(speech.update(partial).percent, 77);
+      }
+      expect(speech.update('display in Hastings this year').percent, 100);
+      expect(speech.tokens, hasLength(9));
+      expect(speech.update('Have you').matches, {0, 1});
+    });
+
+    test(
+      'revisions can correct the live phrase without restoring old errors',
+      () {
+        final speech = live('We saw the lights by the water.');
+        speech.update('We saw the lights');
+        speech.update('by the water');
+        expect(speech.update('by the wall').percent, 85);
+        final shortened = speech.update('by the');
+        expect(shortened.hasClearEnding, isFalse);
+        expect(shortened.canAdvance, isTrue);
+        expect(speech.update('by the water').percent, 100);
+        expect(speech.update('We saw the lights by the water.').percent, 100);
+        expect(speech.text, 'We saw the lights by the water.');
+      },
+    );
+
+    test(
+      'shared words, repeated reports and compact scripts keep their order',
+      () {
+        final speech = live('The first show ends. The next one starts.');
+        speech.update('The first show ends');
+        expect(speech.update('the').percent, 62);
+        expect(speech.update('The next').percent, 75);
+        expect(speech.update('the next!').percent, 75);
+        expect(speech.update('The next one starts').percent, 100);
+        final compact = live('我们去湖边看灯吧。', 'zh-CN');
+        compact.update('我们去湖边');
+        expect(compact.update('湖边看灯').percent, 87);
+        expect(compact.update('看灯吧').canAdvance, isTrue);
+      },
+    );
+  });
+
   group('reading through a complete cue', () {
     const cue =
         'They found a whole suit of armour near the old clay figures in China.';
@@ -59,7 +154,7 @@ void main() {
     final line = RolePlayWords(cue, 'en-GB');
     RolePlayReading read(String input) => line.read(line.heard(input));
 
-    test('line 5 accepts isolated recognition gaps only after the ending', () {
+    test('line 5 uses the match score even when the ending is unclear', () {
       final script = RolePlayWords(
         'Is it the oldest full suit of iron armour they have found there?',
         'en-GB',
@@ -68,22 +163,23 @@ void main() {
       final reading = script.read(script.heard(heard));
       expect(reading.percent, 76);
       expect(reading.matches, {0, 2, 3, 4, 6, 7, 9, 10, 11, 12});
-      for (final finalResult in [false, true]) {
-        expect(reading.canAdvance(finalResult: finalResult), isTrue);
-        for (final unfinished in [
+      expect(reading.hasClearEnding, isTrue);
+      expect(reading.canAdvance, isTrue);
+      for (final (spoken, score, clearEnding) in [
+        (
           'Is it the oldest full suit of iron armour they have found',
-          'Is it the oldest full suit of iron armour they',
-          'Is the oldest full of iron they have found',
-          'Is the oldest full of iron they have found there is it',
-          'Is the oldest full of iron they found there',
-        ]) {
-          final attempt = script.read(script.heard(unfinished));
-          expect(
-            attempt.canAdvance(finalResult: finalResult),
-            isFalse,
-            reason: unfinished,
-          );
-        }
+          92,
+          false,
+        ),
+        ('Is it the oldest full suit of iron armour they', 76, false),
+        ('Is the oldest full of iron they have found', 69, false),
+        ('Is the oldest full of iron they have found there is it', 15, false),
+        ('Is the oldest full of iron they found there', 69, true),
+      ]) {
+        final attempt = script.read(script.heard(spoken));
+        expect(attempt.percent, score, reason: spoken);
+        expect(attempt.hasClearEnding, clearEnding, reason: spoken);
+        expect(attempt.canAdvance, score >= 70, reason: spoken);
       }
     });
 
@@ -102,10 +198,11 @@ void main() {
         'They found a whole suit of armour near the old clay figures in China they',
       ]) {
         final result = read(spoken);
-        expect(result.canAdvance(finalResult: false), isFalse, reason: spoken);
-        expect(result.canAdvance(finalResult: true), isFalse, reason: spoken);
+        expect(result.hasClearEnding, isFalse, reason: spoken);
+        expect(result.canAdvance, isTrue, reason: spoken);
       }
-      expect(read(cue).canAdvance(finalResult: false), isTrue);
+      expect(read(cue).hasClearEnding, isTrue);
+      expect(read(cue).canAdvance, isTrue);
     });
 
     test(
@@ -116,37 +213,34 @@ void main() {
         );
         expect(corrected.percent, 92);
         expect(corrected.matches, isNot(contains(6)));
-        expect(corrected.canAdvance(finalResult: false), isTrue);
+        expect(corrected.hasClearEnding, isTrue);
+        expect(corrected.canAdvance, isTrue);
         final last = read('$prefix figures in Chyna');
-        expect(last.canAdvance(finalResult: false), isFalse);
-        expect(last.canAdvance(finalResult: true), isTrue);
+        expect(last.hasClearEnding, isFalse);
+        expect(last.canAdvance, isTrue);
         expect(last.matches, isNot(contains(13)));
       },
     );
 
     test('an abandoned pass cannot increase the score on the next read', () {
       expect(read('$prefix they found').matches, {0, 1});
-      expect(read('$cue they found a').canAdvance(finalResult: true), isFalse);
+      expect(read('$cue they found a').canAdvance, isFalse);
       final reread = read(
         '$prefix they found a red hat made from stone the old clay figures in China',
       );
       expect(reread.percent, lessThan(70));
-      expect(reread.canAdvance(finalResult: true), isFalse);
-      expect(
-        read('$prefix $prefix $cue').canAdvance(finalResult: true),
-        isTrue,
-      );
+      expect(reread.canAdvance, isFalse);
+      expect(read('$prefix $prefix $cue').canAdvance, isTrue);
       final misheard = read(
         '$prefix day found a hole suit of armour here the gold clay fingers in China',
       );
       expect(misheard.percent, 64);
-      expect(misheard.canAdvance(finalResult: true), isFalse);
-      expect(
-        read(
-          '$prefix sorry let me start that again figures in China',
-        ).canAdvance(finalResult: true),
-        isFalse,
+      expect(misheard.canAdvance, isFalse);
+      final interrupted = read(
+        '$prefix sorry let me start that again figures in China',
       );
+      expect(interrupted.hasClearEnding, isFalse);
+      expect(interrupted.canAdvance, isTrue);
     });
 
     test(
@@ -157,17 +251,13 @@ void main() {
           '$cue figures in China',
           '$prefix figures in chai China',
         ]) {
-          expect(
-            read(speech).canAdvance(finalResult: true),
-            isTrue,
-            reason: speech,
-          );
+          expect(read(speech).canAdvance, isTrue, reason: speech);
         }
       },
     );
 
     test(
-      'repeated phrases, contractions and compact scripts need the actual ending',
+      'repeated phrases, contractions and compact scripts pass on coverage',
       () {
         for (final (target, partial, full, locale) in [
           (
@@ -187,13 +277,16 @@ void main() {
           ('ありがとうございます。', 'ありがとうございま', 'ありがとうございます', 'ja-JP'),
         ]) {
           final script = RolePlayWords(target, locale);
+          final incomplete = script.read(script.heard(partial));
+          expect(incomplete.hasClearEnding, isFalse, reason: target);
+          expect(incomplete.canAdvance, isTrue, reason: target);
           expect(
-            script.read(script.heard(partial)).canAdvance(finalResult: true),
-            isFalse,
+            script.read(script.heard(full)).hasClearEnding,
+            isTrue,
             reason: target,
           );
           expect(
-            script.read(script.heard(full)).canAdvance(finalResult: true),
+            script.read(script.heard(full)).canAdvance,
             isTrue,
             reason: target,
           );

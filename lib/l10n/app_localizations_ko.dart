@@ -2791,7 +2791,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return '대사를 끝까지 읽고 $percent% 이상 일치시켜 주세요.';
+    return '일치율이 $percent% 이상이면 자동으로 다음 대사로 넘어가요.';
   }
 
   @override

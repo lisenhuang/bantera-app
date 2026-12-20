@@ -2908,7 +2908,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Đọc hết câu thoại và khớp ít nhất $percent%.';
+    return 'Khi mức độ khớp đạt từ $percent% trở lên, bạn sẽ tự động chuyển sang câu tiếp theo.';
   }
 
   @override

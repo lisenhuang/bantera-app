@@ -2988,7 +2988,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String rolePlayMatchGoal(int percent) {
-    return 'Lies die ganze Zeile mit mindestens $percent % Übereinstimmung.';
+    return 'Ab $percent % Übereinstimmung geht es automatisch weiter.';
   }
 
   @override

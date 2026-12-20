@@ -861,7 +861,7 @@
   "rolePlayPartnerTurn": "Au tour de Bantera",
   "rolePlayProgress": "Réplique {cue} sur {total}",
   "rolePlayMatch": "{percent} % de correspondance",
-  "rolePlayMatchGoal": "Lis toute la réplique avec au moins {percent} % de correspondance.",
+  "rolePlayMatchGoal": "À partir de {percent} % de correspondance, tu passes automatiquement à la suite.",
   "rolePlaySkip": "Passer",
   "rolePlaySkipped": "Réplique passée",
   "rolePlayListening": "Micro activé · Parlez maintenant",

@@ -861,7 +861,7 @@
   "rolePlayPartnerTurn": "Bantera ist dran",
   "rolePlayProgress": "Zeile {cue} von {total}",
   "rolePlayMatch": "{percent} % Übereinstimmung",
-  "rolePlayMatchGoal": "Lies die ganze Zeile mit mindestens {percent} % Übereinstimmung.",
+  "rolePlayMatchGoal": "Ab {percent} % Übereinstimmung geht es automatisch weiter.",
   "rolePlaySkip": "Überspringen",
   "rolePlaySkipped": "Übersprungen",
   "rolePlayListening": "Mikrofon an · Jetzt sprechen",

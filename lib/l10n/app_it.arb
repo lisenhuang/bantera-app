@@ -861,7 +861,7 @@
   "rolePlayPartnerTurn": "Tocca a Bantera",
   "rolePlayProgress": "Battuta {cue} di {total}",
   "rolePlayMatch": "{percent}% di corrispondenza",
-  "rolePlayMatchGoal": "Leggi l’intera battuta con almeno il {percent}% di corrispondenza.",
+  "rolePlayMatchGoal": "Con almeno il {percent}% di corrispondenza, passerai automaticamente alla battuta successiva.",
   "rolePlaySkip": "Salta",
   "rolePlaySkipped": "Saltata",
   "rolePlayListening": "Microfono attivo · Parla ora",
