@@ -17,7 +17,23 @@ class RolePlayDialogue {
   final List<Cue> cues;
   final List<WordTiming> timings;
   final bool needsTurnDetection;
+  // The choices are "Speak first" and "Speak second". After grouping,
+  // each turn is a change between the two voices, even if Speaker 2 opens.
   int roleForCue(int index) => index % 2;
+
+  static Set<int>? _speakerStarts(List<Cue> cues) {
+    final starts = <int>{};
+    final hasTurnIds = cues.any((cue) => cue.turnId != null);
+    int? previous;
+    for (final cue in cues) {
+      final speaker = cue.speakerId;
+      if (speaker != 1 && speaker != 2) return null;
+      if (speaker != previous) starts.add(cue.startTimeMs);
+      if (hasTurnIds && cue.turnId != starts.length) return null;
+      previous = speaker;
+    }
+    return starts.length >= 2 ? starts : null;
+  }
 
   static final _speakableText = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
@@ -87,6 +103,10 @@ class RolePlayDialogue {
       media.wordTiming ?? const [],
       needsTurnDetection: cues.length > 2,
     );
+    final speakerStarts = _speakerStarts(cues);
+    if (speakerStarts != null) {
+      return source.group(speakerStarts, preserveSpeakers: true);
+    }
     final verified = _verifiedTracks[media.id];
     if (verified != null) {
       final track = [
@@ -124,7 +144,11 @@ class RolePlayDialogue {
     return starts.length < 2 ? null : source.group(starts, lines: lines);
   }
 
-  RolePlayDialogue group(Set<int> starts, {List<String>? lines}) {
+  RolePlayDialogue group(
+    Set<int> starts, {
+    List<String>? lines,
+    bool preserveSpeakers = false,
+  }) {
     final turns = <Cue>[];
     var first = 0;
     for (var i = 1; i <= cues.length; i++) {
@@ -134,6 +158,8 @@ class RolePlayDialogue {
       turns.add(
         Cue(
           id: start.id,
+          speakerId: preserveSpeakers ? start.speakerId : null,
+          turnId: preserveSpeakers ? start.turnId : null,
           startTimeMs: start.startTimeMs,
           endTimeMs: i == cues.length
               ? end

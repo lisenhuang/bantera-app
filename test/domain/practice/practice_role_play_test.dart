@@ -203,6 +203,75 @@ void main() {
   });
 
   group('RolePlayDialogue', () {
+    Cue fromApi(int i, String text, Object? speaker, Object? turn) {
+      final cue = VideoTranscriptCue.fromJson({
+        'index': i,
+        'text': text,
+        'startMs': i * 1000,
+        'endMs': i * 1000 + 800,
+        'speakerId': speaker,
+        'turnId': turn,
+      });
+      return VideoTranscriptCue.fromJson(cue.toJson()).toCue('cue-$i');
+    }
+
+    test('saved speaker IDs keep Maya together even when Speaker 2 opens', () {
+      final fragments = [
+        fromApi(0, 'I need coffee before work.', 2, 1),
+        fromApi(1, "I'm Maya, by the way.", 1, 2),
+        fromApi(2, 'I work at the book shop across the street.', 1, 2),
+        fromApi(3, 'Nice to meet you, Maya.', 2, 3),
+      ];
+      final media = _media(
+        cues: fragments,
+        dialogueLines: fragments.map((c) => c.originalText).toList(),
+      );
+      final saved = MediaItem.fromJson(media.toJson());
+      expect(saved.cues.map((c) => c.speakerId), [2, 1, 1, 2]);
+      expect(saved.cues.map((c) => c.turnId), [1, 2, 2, 3]);
+      final dialogue = RolePlayDialogue.fromMedia(saved)!;
+      expect(dialogue.needsTurnDetection, isFalse);
+      expect(dialogue.cues, hasLength(3));
+      expect(dialogue.cues.map((c) => c.speakerId), [2, 1, 2]);
+      expect(dialogue.cues.map((c) => c.turnId), [1, 2, 3]);
+      expect(
+        dialogue.cues[1].originalText,
+        "I'm Maya, by the way.\n"
+        'I work at the book shop across the street.',
+      );
+      expect(dialogue.cues[1].startTimeMs, 1000);
+      expect(dialogue.cues[1].endTimeMs, 2800);
+      expect(List.generate(3, dialogue.roleForCue), [0, 1, 0]);
+      expect(saved.cues, hasLength(4));
+    });
+
+    test('incomplete or conflicting speakers use legacy detection', () {
+      for (final middle in [
+        fromApi(1, 'More.', null, 1),
+        fromApi(1, 'More.', '1', 1),
+        fromApi(1, 'More.', 3, 1),
+        fromApi(1, 'More.', 1, 2),
+        fromApi(1, 'More.', 1, null),
+        fromApi(1, 'More.', 1, '1'),
+      ]) {
+        final media = _media(
+          cues: [fromApi(0, 'Hello.', 1, 1), middle, fromApi(2, 'Hi.', 2, 2)],
+        );
+        expect(RolePlayDialogue.fromMedia(media)!.needsTurnDetection, isTrue);
+      }
+    });
+
+    test('consistent speakers alone can group a track without turn IDs', () {
+      final media = _media(
+        cues: [
+          fromApi(0, 'Hello.', 1, null),
+          fromApi(1, 'More.', 1, null),
+          fromApi(2, 'Hi.', 2, null),
+        ],
+      );
+      expect(RolePlayDialogue.fromMedia(media)!.cues, hasLength(2));
+    });
+
     final cues = [
       _cue(0, 'Could you help me, please?'),
       _cue(1, 'Of course. What do you need?'),

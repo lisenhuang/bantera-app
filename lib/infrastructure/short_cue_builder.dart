@@ -253,6 +253,8 @@ class ShortCueBuilder {
             endTimeMs: safeEnd,
             originalText: frag,
             translatedText: '',
+            speakerId: parent.speakerId,
+            turnId: parent.turnId,
           ),
         );
         syntheticIndex++;

@@ -17,7 +17,8 @@ concurrency:
 jobs:
   test:
     name: Analyze and test
-    runs-on: ubuntu-24.04
+    # Golden images use macOS 27 text rendering, Arial and Apple Color Emoji.
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,6 +28,7 @@ jobs:
         with:
           flutter-version: '3.41.9'
           channel: stable
+          architecture: arm64
           cache: true
       - name: Install locked dependencies
         run: flutter pub get --enforce-lockfile
@@ -34,6 +36,7 @@ jobs:
         run: flutter analyze --no-pub --no-fatal-infos
       - name: Unit and widget tests with coverage
         run: |
+          set -o pipefail
           mkdir -p test-results
           flutter test --no-pub --coverage --reporter expanded 2>&1 | tee test-results/flutter-tests.log
       - name: Upload test output and coverage
@@ -44,6 +47,7 @@ jobs:
           path: |
             test-results/
             coverage/lcov.info
+            test/**/failures/*.png
           if-no-files-found: warn
           retention-days: 14
 
