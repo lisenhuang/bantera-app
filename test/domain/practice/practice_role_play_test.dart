@@ -203,7 +203,7 @@ void main() {
   });
 
   group('RolePlayDialogue', () {
-    Cue fromApi(int i, String text, Object? speaker, int turn) {
+    Cue fromApi(int i, String text, Object? speaker, Object? turn) {
       final cue = VideoTranscriptCue.fromJson({
         'index': i,
         'text': text,
@@ -232,8 +232,13 @@ void main() {
       final dialogue = RolePlayDialogue.fromMedia(saved)!;
       expect(dialogue.needsTurnDetection, isFalse);
       expect(dialogue.cues, hasLength(3));
-      expect(dialogue.cues[1].originalText, "I'm Maya, by the way.\n"
-          'I work at the book shop across the street.');
+      expect(dialogue.cues.map((c) => c.speakerId), [2, 1, 2]);
+      expect(dialogue.cues.map((c) => c.turnId), [1, 2, 3]);
+      expect(
+        dialogue.cues[1].originalText,
+        "I'm Maya, by the way.\n"
+        'I work at the book shop across the street.',
+      );
       expect(dialogue.cues[1].startTimeMs, 1000);
       expect(dialogue.cues[1].endTimeMs, 2800);
       expect(List.generate(3, dialogue.roleForCue), [0, 1, 0]);
@@ -246,14 +251,25 @@ void main() {
         fromApi(1, 'More.', '1', 1),
         fromApi(1, 'More.', 3, 1),
         fromApi(1, 'More.', 1, 2),
+        fromApi(1, 'More.', 1, null),
+        fromApi(1, 'More.', 1, '1'),
       ]) {
-        final media = _media(cues: [
-          fromApi(0, 'Hello.', 1, 1),
-          middle,
-          fromApi(2, 'Hi.', 2, 2),
-        ]);
+        final media = _media(
+          cues: [fromApi(0, 'Hello.', 1, 1), middle, fromApi(2, 'Hi.', 2, 2)],
+        );
         expect(RolePlayDialogue.fromMedia(media)!.needsTurnDetection, isTrue);
       }
+    });
+
+    test('consistent speakers alone can group a track without turn IDs', () {
+      final media = _media(
+        cues: [
+          fromApi(0, 'Hello.', 1, null),
+          fromApi(1, 'More.', 1, null),
+          fromApi(2, 'Hi.', 2, null),
+        ],
+      );
+      expect(RolePlayDialogue.fromMedia(media)!.cues, hasLength(2));
     });
 
     final cues = [
