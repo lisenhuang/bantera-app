@@ -17,8 +17,8 @@ concurrency:
 jobs:
   test:
     name: Analyze and test
-    # Layout tests and reference images use macOS Arial and Apple Color Emoji.
-    runs-on: macos-26
+    # Golden images use macOS 27 text rendering, Arial and Apple Color Emoji.
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,6 +47,7 @@ jobs:
           path: |
             test-results/
             coverage/lcov.info
+            test/**/failures/*.png
           if-no-files-found: warn
           retention-days: 14
 
